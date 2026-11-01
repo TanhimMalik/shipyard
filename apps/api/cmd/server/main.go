@@ -13,7 +13,9 @@ import (
 	"shipyard/apps/api/internal/database"
 	"shipyard/apps/api/internal/deployments"
 	"shipyard/apps/api/internal/executor"
+	"shipyard/apps/api/internal/logs"
 	"shipyard/apps/api/internal/projects"
+	"shipyard/apps/api/internal/runtime"
 	"shipyard/apps/api/internal/server"
 )
 
@@ -42,12 +44,19 @@ func run() error {
 	}
 	defer pool.Close()
 	var worker *executor.Worker
+	var logReader logs.RuntimeReader
 	if executorConfig.Enabled {
 		worker, err = executor.New(executorConfig, pool)
 		if err != nil {
 			return fmt.Errorf("configure executor: %w", err)
 		}
 		defer worker.Close()
+		logManager, err := runtime.NewManager(runtime.Config{DockerHost: executorConfig.DockerHost})
+		if err != nil {
+			return fmt.Errorf("configure container logs: %w", err)
+		}
+		defer logManager.Close()
+		logReader = logManager
 	}
 
 	listener, err := net.Listen("tcp", config.ListenAddr)
@@ -64,7 +73,9 @@ func run() error {
 	}
 
 	slog.Info("API listening", "address", listener.Addr().String())
-	serveErr := server.Serve(runCtx, server.New(config, projects.NewStore(pool), deployments.NewStore(pool)), listener)
+	deploymentStore := deployments.NewStore(pool)
+	reads := server.ReadHandlers{Activity: deployments.NewActivityHandler(deploymentStore), Logs: logs.NewHandler(logs.NewStore(pool), logReader)}
+	serveErr := server.Serve(runCtx, server.New(config, projects.NewStore(pool), deploymentStore, reads), listener)
 	cancel()
 	var workerErr error
 	if workerDone != nil {

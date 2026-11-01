@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"os/signal"
@@ -16,6 +17,8 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "exit" {
 		os.Exit(7)
 	}
+	fmt.Fprintln(os.Stdout, "shipyard fixture ready")
+	fmt.Fprintln(os.Stderr, "shipyard fixture warning")
 	mux := http.NewServeMux()
 	mux.HandleFunc("/ready", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
 	mux.HandleFunc("/ready-direct", func(w http.ResponseWriter, r *http.Request) {

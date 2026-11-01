@@ -2,6 +2,7 @@
 
 import { ExternalLink, FolderOpen, Plus, RefreshCw } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { useProjectDirectory } from "./use-project-directory";
 
 const secondaryAction =
@@ -9,6 +10,13 @@ const secondaryAction =
 
 export function ProjectDirectory() {
   const directory = useProjectDirectory();
+  const [search, setSearch] = useState("");
+  const query = search.trim().toLocaleLowerCase();
+  const filteredProjects = directory.projects.filter((project) =>
+    [project.name, project.slug, project.git_url, project.branch].some(
+      (value) => value.toLocaleLowerCase().includes(query),
+    ),
+  );
   const refreshing =
     directory.pending === "initial" || directory.pending === "refresh";
   const loadingMore = directory.pending === "more";
@@ -46,6 +54,27 @@ export function ProjectDirectory() {
       <p role="status" className="sr-only">
         {status}
       </p>
+
+      {directory.loaded && directory.projects.length > 0 && (
+        <div className="space-y-2">
+          <label htmlFor="project-search" className="sr-only">
+            Search loaded projects
+          </label>
+          <input
+            id="project-search"
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search loaded projects"
+            className="min-h-11 w-full rounded-lg border border-border bg-card px-3 text-sm placeholder:text-muted-foreground sm:max-w-md"
+          />
+          <p className="text-xs text-muted-foreground">
+            {filteredProjects.length} of {directory.projects.length} loaded
+            projects
+            {directory.nextOffset !== null ? " · more available below" : ""}
+          </p>
+        </div>
+      )}
 
       {!directory.loaded ? (
         directory.error ? (
@@ -104,13 +133,24 @@ export function ProjectDirectory() {
                 settings.
               </p>
             </div>
+          ) : filteredProjects.length === 0 ? (
+            <div className="rounded-lg border border-border bg-card px-5 py-10 text-center">
+              <h2 className="text-sm font-medium">No matching projects</h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Try a different name, repository, or branch
+                {directory.nextOffset !== null
+                  ? ", or load more projects below"
+                  : ""}
+                .
+              </p>
+            </div>
           ) : (
             <ul
               aria-label="Projects"
               aria-busy={directory.pending !== null}
               className="divide-y divide-border rounded-lg border border-border bg-card"
             >
-              {directory.projects.map((project) => (
+              {filteredProjects.map((project) => (
                 <li
                   key={project.id}
                   className="grid min-w-0 gap-4 p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)]"

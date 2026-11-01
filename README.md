@@ -4,10 +4,10 @@ Shipyard is a single-host deployment platform built with Go, Next.js, PostgreSQL
 and Docker. The frontend will run on Vercel; the deployment engine will run on one
 Linux host.
 
-It's still in development. Project screens and the local API work. The optional
-worker can fetch approved repositories, build their Dockerfiles, start containers,
-check HTTP readiness, and activate verified Traefik routes. UI deployment controls
-and remote admin access come next. Crashed app instances can recover automatically.
+It's still in development. The local UI can queue deployments, show history and
+events, and follow container output. The worker fetches approved repositories,
+builds Dockerfiles, checks readiness, activates verified Traefik routes, and
+recovers crashed app instances. Remote admin access is not enabled yet.
 
 See [local routing](docs/routing.md) for the native-host setup and activation behavior.
 
@@ -40,7 +40,8 @@ pnpm dev
 
 Open http://127.0.0.1:3000. The API listens on `127.0.0.1:8080`; `/api/health`
 reports process liveness. Project and deployment endpoints currently accept local
-requests only. Editing, deletion, and deployment queueing are API-only.
+requests only. Deploy from a project's page; project editing and deletion are API-only.
+See [the local UI](docs/ui.md) for events, logs, and application links.
 
 The database password file is ignored by Git. The API reads its database URL from
 the environment, not from `.env` files. PostgreSQL data persists in a Docker volume.

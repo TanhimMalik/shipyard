@@ -13,7 +13,12 @@ import (
 	"shipyard/apps/api/internal/projects"
 )
 
-func New(config Config, projectStore projects.Store, deploymentStore deployments.Store) *http.Server {
+type ReadHandlers struct {
+	Activity http.Handler
+	Logs     http.Handler
+}
+
+func New(config Config, projectStore projects.Store, deploymentStore deployments.Store, extra ...ReadHandlers) *http.Server {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -31,6 +36,16 @@ func New(config Config, projectStore projects.Store, deploymentStore deployments
 		mux.Handle("/api/projects/{projectID}/deployments", deploymentHandler)
 		mux.Handle("/api/deployments", deploymentHandler)
 		mux.Handle("/api/deployments/", deploymentHandler)
+	}
+	for _, handlers := range extra {
+		if handlers.Activity != nil {
+			for _, path := range []string{"/api/overview", "/api/projects/{projectID}/status", "/api/projects/{projectID}/instances", "/api/deployments/{id}/events", "/api/deployments/{id}/stream"} {
+				mux.Handle(path, handlers.Activity)
+			}
+		}
+		if handlers.Logs != nil {
+			mux.Handle("/api/deployments/{id}/logs", handlers.Logs)
+		}
 	}
 
 	return &http.Server{

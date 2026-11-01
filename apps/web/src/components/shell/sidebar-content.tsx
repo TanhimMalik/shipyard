@@ -39,7 +39,9 @@ export function SidebarContent({
           const active =
             href === "/"
               ? pathname === href
-              : pathname === href || pathname.startsWith(`${href}/`);
+              : pathname === href ||
+                pathname.startsWith(`${href}/`) ||
+                (href === "/projects" && pathname.startsWith("/deployments/"));
           return (
             <Link
               key={href}

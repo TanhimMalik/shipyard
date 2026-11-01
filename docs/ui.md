@@ -1,0 +1,42 @@
+# Local UI
+
+The overview shows project counts, recent deployments, and recorded runtime
+observations. A running count requires a recent Docker observation; it is not a
+continuous HTTP health check. Recovery and deployment attempts both count as
+operations in progress.
+
+Create a project from an approved HTTPS Dockerfile repository, then choose
+**Deploy** on its page. The request queues one immutable settings snapshot and
+opens the deployment detail. The worker must be enabled to process it. The UI
+shows the saved readiness result separately from current instance observations
+and route selection.
+
+## Events and logs
+
+Deployment events persist in PostgreSQL with their state changes. Older records
+have a labeled snapshot instead of a fabricated timeline. The detail page loads
+events and reconnects its live stream using the last event cursor.
+
+Container output comes directly from Docker stdout/stderr, with Docker timestamps.
+Each stream pins a persisted instance and full container ID. Streams last up to
+30 seconds and have output limits; the viewer keeps bounded recent output and
+supports pause, filtering, and reconnect. Removing a container also removes its
+Docker logs. Durable deployment events remain available afterward. Logs are
+unavailable when the deployment engine is disabled.
+
+## Application links
+
+Set this server-only variable for the Next.js process to show application links:
+
+```sh
+SHIPYARD_APP_URL_TEMPLATE='http://{project}.shipyard.localhost:8180/'
+```
+
+Match the port to the actual Traefik listener. `{project}` becomes the project's
+UUID. Local hostnames resolve on the browser's machine, so this form is intended
+for local use. A configured link identifies the route; it does not promise that
+the application is healthy at the moment it is opened.
+
+Management routes require local request and API origins. The gateway checks
+mutation origins and does not forward browser credentials to Go. These routes
+remain disabled on Vercel until protected remote admin access is implemented.

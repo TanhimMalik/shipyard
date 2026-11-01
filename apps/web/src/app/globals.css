@@ -22,6 +22,11 @@
   --color-ring: var(--ring);
   --color-success: var(--success);
   --color-danger: var(--danger);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-terminal: var(--terminal);
+  --color-terminal-foreground: var(--terminal-foreground);
+  --color-terminal-border: var(--terminal-border);
   --font-sans: var(--font-geist), Arial, sans-serif;
   --font-mono: var(--font-jetbrains-mono), monospace;
   --radius-lg: var(--radius);

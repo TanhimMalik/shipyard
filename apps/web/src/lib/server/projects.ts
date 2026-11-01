@@ -1,4 +1,10 @@
-import { isIP } from "node:net";
+import {
+  BodyLimitError,
+  localHostname,
+  plainLocalOrigin,
+  readText,
+  reply,
+} from "./local-api.ts";
 import {
   isProject,
   isProjectPage,
@@ -9,81 +15,6 @@ import {
 } from "../projects.ts";
 
 const unavailable = "Project service is unavailable. Try again.";
-
-function reply(body: unknown, status: number) {
-  return Response.json(body, {
-    status,
-    headers: {
-      "Cache-Control": "no-store",
-      "X-Content-Type-Options": "nosniff",
-    },
-  });
-}
-
-function localHostname(hostname: string) {
-  const host = hostname.replace(/^\[|\]$/g, "");
-  return (
-    host === "localhost" ||
-    host === "::1" ||
-    (isIP(host) === 4 && host.split(".")[0] === "127")
-  );
-}
-
-function plainLocalOrigin(value: string) {
-  const url = new URL(value);
-  if (
-    !["http:", "https:"].includes(url.protocol) ||
-    !localHostname(url.hostname) ||
-    url.username ||
-    url.password ||
-    url.search ||
-    url.hash ||
-    url.pathname !== "/" ||
-    url.port === "0"
-  ) {
-    throw new Error("Invalid local origin");
-  }
-  return url;
-}
-
-class BodyLimitError extends Error {}
-
-async function readText(
-  body: ReadableStream<Uint8Array> | null,
-  limit: number,
-  signal: AbortSignal,
-) {
-  signal.throwIfAborted();
-  if (!body) return "";
-  const reader = body.getReader();
-  const chunks: Uint8Array[] = [];
-  let length = 0;
-  const cancel = () => void reader.cancel().catch(() => {});
-  signal.addEventListener("abort", cancel, { once: true });
-  try {
-    while (true) {
-      const chunk = await reader.read();
-      signal.throwIfAborted();
-      if (chunk.done) break;
-      length += chunk.value.byteLength;
-      if (length > limit) {
-        await reader.cancel();
-        throw new BodyLimitError();
-      }
-      chunks.push(chunk.value);
-    }
-    const bytes = new Uint8Array(length);
-    let offset = 0;
-    for (const chunk of chunks) {
-      bytes.set(chunk, offset);
-      offset += chunk.byteLength;
-    }
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  } finally {
-    signal.removeEventListener("abort", cancel);
-    reader.releaseLock();
-  }
-}
 
 function validationFields(body: unknown) {
   if (typeof body !== "object" || body === null || !("fields" in body)) {

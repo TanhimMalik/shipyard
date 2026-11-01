@@ -69,17 +69,19 @@ type routeVerifier interface {
 }
 
 type Worker struct {
-	store         store
-	fetcher       fetcher
-	builder       builder
-	runtime       containerRuntime
-	readiness     readinessChecker
-	routes        routeManager
-	verifier      routeVerifier
-	close         func() error
-	acquire       func(context.Context) (lease, error)
-	pollInterval  time.Duration
-	checkInterval time.Duration
+	store               store
+	maintenance         maintenanceStore
+	fetcher             fetcher
+	builder             builder
+	runtime             containerRuntime
+	readiness           readinessChecker
+	routes              routeManager
+	verifier            routeVerifier
+	close               func() error
+	acquire             func(context.Context) (lease, error)
+	pollInterval        time.Duration
+	checkInterval       time.Duration
+	maintenanceInterval time.Duration
 }
 
 func New(config Config, pool *pgxpool.Pool) (*Worker, error) {
@@ -122,10 +124,11 @@ func New(config Config, pool *pgxpool.Pool) (*Worker, error) {
 		_ = routes.Close()
 		return nil, err
 	}
-	return &Worker{store: deployments.NewStore(pool), fetcher: fetcher, builder: imageBuilder, runtime: containers, readiness: checks, routes: routes, verifier: proxy,
+	persisted := deployments.NewStore(pool)
+	return &Worker{store: persisted, maintenance: persisted, fetcher: fetcher, builder: imageBuilder, runtime: containers, readiness: checks, routes: routes, verifier: proxy,
 		close:        func() error { return errors.Join(imageBuilder.Close(), containers.Close(), routes.Close()) },
 		acquire:      func(ctx context.Context) (lease, error) { return acquireLease(ctx, pool) },
-		pollInterval: time.Second, checkInterval: time.Second}, nil
+		pollInterval: time.Second, checkInterval: time.Second, maintenanceInterval: 5 * time.Second}, nil
 }
 
 func (w *Worker) Close() error {
@@ -192,7 +195,17 @@ func (w *Worker) Run(parent context.Context) (resultErr error) {
 	if err := w.recover(ctx); err != nil {
 		return err
 	}
+	if err := w.recoverInstances(ctx); err != nil {
+		return err
+	}
+	var lastMaintenance time.Time
 	for ctx.Err() == nil {
+		if w.maintenance != nil && w.maintenanceInterval > 0 && time.Since(lastMaintenance) >= w.maintenanceInterval {
+			if err := w.maintain(ctx); err != nil {
+				return err
+			}
+			lastMaintenance = time.Now()
+		}
 		claimCtx, stop := context.WithTimeout(ctx, 3*time.Second)
 		claim, err := w.store.ClaimNext(claimCtx)
 		stop()

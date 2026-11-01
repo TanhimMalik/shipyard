@@ -144,8 +144,13 @@ func TestActivationConfirmationReplacesRouteWithoutStoppingOldRuntime(t *testing
 	wantPrevious := first
 	wantPrevious.Status, wantPrevious.UpdatedAt = StatusSuperseded, previous.UpdatedAt
 	assertDeploymentEqual(t, previous, wantPrevious)
-	if actual, err := store.GetInstance(ctx, *candidate.InstanceID); err != nil || !reflect.DeepEqual(actual, oldRuntime) || actual.Running == nil || !*actual.Running {
-		t.Fatalf("route replacement invented a stopped old runtime: %+v, %v", actual, err)
+	actual, err := store.GetInstance(ctx, *candidate.InstanceID)
+	if err != nil || actual.RetireAfter == nil {
+		t.Fatalf("replacement did not schedule old runtime retirement: %+v, %v", actual, err)
+	}
+	oldRuntime.RetireAfter = actual.RetireAfter
+	if !reflect.DeepEqual(actual, oldRuntime) || actual.Running == nil || !*actual.Running {
+		t.Fatalf("route replacement invented a stopped old runtime: %+v", actual)
 	}
 	if actual, err := store.GetInstance(ctx, *nextCandidate.InstanceID); err != nil || actual.Running == nil || !*actual.Running {
 		t.Fatalf("new runtime observation changed: %+v, %v", actual, err)

@@ -87,7 +87,8 @@ claim. The stored previous binding must match, and the old active route stays
 unchanged. Rollback requires the previous binding's marker, independently of that
 app's current health. A first deployment requires a reachable proxy 404 with no
 managed marker and an absent route file. Failed restoration leaves the intent and
-candidate available for inspection. No old container is retired in this step.
+candidate available for inspection. Successful switches schedule old instances
+for [verified retirement](runtime.md).
 
 If confirmation loses its database response, read `GetActivation` and
 `GetActiveRoute` before acting. A completed confirmation clears ownership, so
@@ -107,9 +108,9 @@ an unrecorded decision from the old process cannot be reconstructed.
 Each attempt has a 90-second recovery budget. Unexpected files, inconsistent saved
 state, unavailable services, or uncertain outcomes stop startup with the attempt
 and remaining resources preserved. After restoring service, another restart can
-finish recovery. Confirmed routes and containers remain in place across API
-restarts; a reconciler does not restore crashed apps yet. Old-instance retirement
-also comes later. Migrations refuse to discard activation history on downgrade.
+finish recovery. Confirmed routes remain in place across API restarts. The
+[runtime reconciler](runtime.md) restores crashed desired instances and retires
+old containers. Migrations refuse to discard activation history on downgrade.
 
 ## Local access and verification
 

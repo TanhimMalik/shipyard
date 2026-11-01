@@ -27,6 +27,9 @@ func (s *PostgresStore) BeginActivation(ctx context.Context, claim Claim, contai
 	if deployment.InstanceID == nil || deployment.ReadinessPassed == nil || !*deployment.ReadinessPassed {
 		return Activation{}, ErrInvalidTransition
 	}
+	if err := noUnfinishedRecovery(ctx, tx, deployment.ProjectID); err != nil {
+		return Activation{}, err
+	}
 	target := RouteBinding{ProjectID: deployment.ProjectID, DeploymentID: deployment.ID,
 		InstanceID: *deployment.InstanceID, ContainerID: containerID, HostPort: hostPort}
 	previous, err := previousRoute(ctx, tx, deployment.ProjectID)
@@ -46,13 +49,17 @@ func (s *PostgresStore) BeginActivation(ctx context.Context, claim Claim, contai
 	if err := runningActivationTarget(ctx, tx, target); err != nil {
 		return Activation{}, err
 	}
-	var previousID *string
+	var previousID, previousInstance, previousContainer *string
+	var previousPort *int
 	if previous != nil {
 		previousID = &previous.DeploymentID
+		previousInstance, previousContainer, previousPort = &previous.InstanceID, &previous.ContainerID, &previous.HostPort
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO activation_intents
-		(deployment_id, project_id, instance_id, container_id, host_port, previous_deployment_id)
-		VALUES ($1, $2, $3, $4, $5, $6)`, target.DeploymentID, target.ProjectID, target.InstanceID, target.ContainerID, target.HostPort, previousID); err != nil {
+		(deployment_id, project_id, instance_id, container_id, host_port, previous_deployment_id,
+		 previous_instance_id, previous_container_id, previous_host_port)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`, target.DeploymentID, target.ProjectID, target.InstanceID, target.ContainerID, target.HostPort,
+		previousID, previousInstance, previousContainer, previousPort); err != nil {
 		return Activation{}, fmt.Errorf("save activation intent: %w", err)
 	}
 	result, err := tx.Exec(ctx, `UPDATE deployments SET status = 'ACTIVATING', updated_at = now()
@@ -110,11 +117,22 @@ func (s *PostgresStore) ConfirmActivation(ctx context.Context, claim Claim, targ
 		if result.RowsAffected() != 1 {
 			return Deployment{}, ErrInvalidTransition
 		}
+		if _, err := tx.Exec(ctx, `UPDATE runtime_instances SET retire_after = COALESCE(retire_after, now() + interval '5 seconds')
+			WHERE deployment_id = $1 AND absent_at IS NULL`, previous.DeploymentID); err != nil {
+			return Deployment{}, fmt.Errorf("schedule superseded instances: %w", err)
+		}
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO active_routes (project_id, deployment_id, confirmed_at) VALUES ($1, $2, $3)
-		ON CONFLICT (project_id) DO UPDATE SET deployment_id = EXCLUDED.deployment_id, confirmed_at = EXCLUDED.confirmed_at`,
-		target.ProjectID, target.DeploymentID, confirmedAt); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO active_routes (project_id, deployment_id, confirmed_at, instance_id, container_id, host_port)
+		VALUES ($1, $2, $3, $4, $5, $6)
+		ON CONFLICT (project_id) DO UPDATE SET deployment_id = EXCLUDED.deployment_id, confirmed_at = EXCLUDED.confirmed_at,
+		instance_id = EXCLUDED.instance_id, container_id = EXCLUDED.container_id, host_port = EXCLUDED.host_port`,
+		target.ProjectID, target.DeploymentID, confirmedAt, target.InstanceID, target.ContainerID, target.HostPort); err != nil {
 		return Deployment{}, fmt.Errorf("save active route: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO desired_apps (project_id, deployment_id, running, instance_count)
+		VALUES ($1, $2, true, 1) ON CONFLICT (project_id) DO UPDATE SET deployment_id = EXCLUDED.deployment_id,
+		running = true, instance_count = 1, generation = desired_apps.generation + 1, retry_after = NULL, updated_at = now()`, target.ProjectID, target.DeploymentID); err != nil {
+		return Deployment{}, fmt.Errorf("save desired deployment: %w", err)
 	}
 	deployment, err = scanDeployment(tx.QueryRow(ctx, `UPDATE deployments
 		SET status = 'RUNNING', finished_at = now(), updated_at = now(), claim_token = NULL

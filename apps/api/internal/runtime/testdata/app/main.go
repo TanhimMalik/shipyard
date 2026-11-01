@@ -18,6 +18,13 @@ func main() {
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/ready", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
+	mux.HandleFunc("/ready-direct", func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasPrefix(r.Host, "127.0.0.1:") {
+			http.Error(w, "project hostname unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		_, _ = w.Write([]byte("ok"))
+	})
 	mux.HandleFunc("/limits", func(w http.ResponseWriter, _ *http.Request) {
 		values := map[string]string{}
 		for key, file := range map[string]string{

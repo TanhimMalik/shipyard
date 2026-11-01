@@ -29,13 +29,13 @@ func TestActivationMigrationPreservesReadinessAndSupportsSafeDown(t *testing.T) 
 	if err := db.QueryRowContext(ctx, `SELECT to_jsonb(i)::text FROM runtime_instances i WHERE id = $1`, candidate.instanceID).Scan(&runtimeBefore); err != nil {
 		t.Fatal(err)
 	}
-	if results, err := provider.Up(ctx); err != nil || len(results) != 1 {
+	if results, err := provider.UpTo(ctx, 6); err != nil || len(results) != 1 {
 		t.Fatalf("activation upgrade: %d migrations, %v", len(results), err)
 	}
 	if sourceMigrationRowJSON(t, ctx, db, candidate.deploymentID) != before {
 		t.Fatal("activation upgrade changed deployment history")
 	}
-	if results, err := provider.Up(ctx); err != nil || len(results) != 0 {
+	if results, err := provider.UpTo(ctx, 6); err != nil || len(results) != 0 {
 		t.Fatalf("activation rerun: %d migrations, %v", len(results), err)
 	}
 	if results, err := provider.DownTo(ctx, 5); err != nil || len(results) != 1 {
@@ -62,7 +62,7 @@ func TestActivationSchemaRequiresReadinessAndKeepsOnlyUnfinishedSlot(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := provider.Up(ctx); err != nil {
+	if _, err := provider.UpTo(ctx, 6); err != nil {
 		t.Fatal(err)
 	}
 	candidate := createActivationMigrationCandidate(t, ctx, db, "lifecycle")
@@ -119,7 +119,7 @@ func TestActivationSchemaProtectsBindingIdentityAndConfirmedRoutes(t *testing.T)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := provider.Up(ctx); err != nil {
+	if _, err := provider.UpTo(ctx, 6); err != nil {
 		t.Fatal(err)
 	}
 	first := createActivationMigrationCandidate(t, ctx, db, "first")

@@ -13,7 +13,7 @@ import (
 var (
 	ErrProjectNotFound = errors.New("project not found")
 	ErrNotFound        = errors.New("deployment not found")
-	ErrAlreadyQueued   = errors.New("project already has an unfinished deployment")
+	ErrAlreadyQueued   = errors.New("project already has an unfinished operation")
 )
 
 type Store interface {
@@ -36,8 +36,24 @@ func NewStore(pool *pgxpool.Pool) *PostgresStore {
 }
 
 func (s *PostgresStore) Create(ctx context.Context, projectID string) (Deployment, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return Deployment{}, fmt.Errorf("begin deployment creation: %w", err)
+	}
+	defer tx.Rollback(ctx)
+	var locked string
+	if err := tx.QueryRow(ctx, `SELECT id::text FROM projects WHERE id = $1 FOR UPDATE`, projectID).Scan(&locked); errors.Is(err, pgx.ErrNoRows) {
+		return Deployment{}, ErrProjectNotFound
+	} else if err != nil {
+		return Deployment{}, fmt.Errorf("lock deployment project: %w", err)
+	}
+	if err := noUnfinishedRecovery(ctx, tx, projectID); errors.Is(err, ErrInvalidTransition) {
+		return Deployment{}, ErrAlreadyQueued
+	} else if err != nil {
+		return Deployment{}, err
+	}
 	// Copy all settings from one database snapshot, including during project edits.
-	deployment, err := scanDeployment(s.pool.QueryRow(ctx, `
+	deployment, err := scanDeployment(tx.QueryRow(ctx, `
 		INSERT INTO deployments (project_id, git_url, branch, app_port, health_path)
 		SELECT id, git_url, branch, app_port, health_path FROM projects WHERE id = $1
 		RETURNING `+deploymentColumns, projectID))
@@ -55,6 +71,9 @@ func (s *PostgresStore) Create(ctx context.Context, projectID string) (Deploymen
 			}
 		}
 		return Deployment{}, fmt.Errorf("create deployment: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Deployment{}, fmt.Errorf("commit deployment creation: %w", err)
 	}
 	return deployment, nil
 }

@@ -40,10 +40,12 @@ type RuntimeInstance struct {
 	ObservedAt     *time.Time `json:"observed_at"`
 	CreatedAt      time.Time  `json:"created_at"`
 	UpdatedAt      time.Time  `json:"updated_at"`
+	AbsentAt       *time.Time `json:"absent_at"`
+	RetireAfter    *time.Time `json:"retire_after"`
 }
 
 const instanceColumns = `id::text, deployment_id::text, container_id, observed_status,
-	running, exit_code, oom_killed, host_port, observed_at, created_at, updated_at`
+	running, exit_code, oom_killed, host_port, observed_at, created_at, updated_at, absent_at, retire_after`
 
 // RecordInstance pins the first full Docker ID and records subsequent observed
 // state only for this claim's persisted instance intent.
@@ -70,7 +72,7 @@ func (s *PostgresStore) RecordInstance(ctx context.Context, claim Claim, instanc
 	instance, err := scanInstance(tx.QueryRow(ctx, `
 		UPDATE runtime_instances
 		SET container_id = $3, observed_status = $4, running = $5, exit_code = $6,
-		    oom_killed = $7, host_port = $8, observed_at = now(), updated_at = now()
+		    oom_killed = $7, host_port = $8, observed_at = now(), updated_at = now(), absent_at = NULL
 		WHERE id = $1 AND deployment_id = $2 AND (container_id IS NULL OR container_id = $3)
 		RETURNING `+instanceColumns, instanceID, claim.ID, observed.ContainerID, observed.Status,
 		observed.Running, observed.ExitCode, observed.OOMKilled, port))
@@ -114,7 +116,7 @@ func scanInstance(row pgx.Row) (RuntimeInstance, error) {
 	var instance RuntimeInstance
 	err := row.Scan(&instance.ID, &instance.DeploymentID, &instance.ContainerID, &instance.ObservedStatus,
 		&instance.Running, &instance.ExitCode, &instance.OOMKilled, &instance.HostPort, &instance.ObservedAt,
-		&instance.CreatedAt, &instance.UpdatedAt)
+		&instance.CreatedAt, &instance.UpdatedAt, &instance.AbsentAt, &instance.RetireAfter)
 	instance.CreatedAt, instance.UpdatedAt = instance.CreatedAt.UTC(), instance.UpdatedAt.UTC()
 	if instance.ObservedAt != nil {
 		*instance.ObservedAt = instance.ObservedAt.UTC()

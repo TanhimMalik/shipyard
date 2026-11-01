@@ -7,7 +7,7 @@ Linux host.
 It's still in development. Project screens and the local API work. The optional
 worker can fetch approved repositories, build their Dockerfiles, start containers,
 check HTTP readiness, and activate verified Traefik routes. UI deployment controls
-and remote admin access come next.
+and remote admin access come next. Crashed app instances can recover automatically.
 
 See [local routing](docs/routing.md) for the native-host setup and activation behavior.
 
@@ -79,8 +79,8 @@ Uncertain Docker or database results preserve the unfinished attempt for recover
 On restart, the worker cleans interrupted source, build, startup, and readiness
 attempts. Interrupted activation completes a verified published switch or restores
 the previous route; uncertain state stops recovery for inspection.
-Confirmed routes remain in place; automatic app recovery and old-instance retirement
-come later. Abrupt crashes can leave source directories or late Docker resources
+Confirmed releases have [runtime recovery and retirement](docs/runtime.md).
+Abrupt crashes can leave source directories or late Docker resources
 requiring manual cleanup while the worker is stopped. Build cache is retained.
 
 ## Vercel

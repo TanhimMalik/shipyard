@@ -11,13 +11,13 @@ import (
 
 const activationQuery = `SELECT a.project_id::text, a.deployment_id::text, a.instance_id::text,
 	a.container_id, a.host_port, a.created_at, a.confirmed_at,
-	p.project_id::text, p.deployment_id::text, p.instance_id::text, p.container_id, p.host_port
-	FROM activation_intents a LEFT JOIN activation_intents p ON p.deployment_id = a.previous_deployment_id
+	CASE WHEN a.previous_deployment_id IS NULL THEN NULL ELSE a.project_id::text END,
+	a.previous_deployment_id::text, a.previous_instance_id::text, a.previous_container_id, a.previous_host_port
+	FROM activation_intents a
 	WHERE a.deployment_id = $1`
 
-const activeRouteQuery = `SELECT a.project_id::text, a.deployment_id::text, a.instance_id::text, a.container_id, a.host_port
-	FROM active_routes r JOIN activation_intents a
-	  ON a.deployment_id = r.deployment_id AND a.project_id = r.project_id AND a.confirmed_at = r.confirmed_at
+const activeRouteQuery = `SELECT r.project_id::text, r.deployment_id::text, r.instance_id::text, r.container_id, r.host_port
+	FROM active_routes r
 	WHERE r.project_id = $1`
 
 func (s *PostgresStore) GetActivation(ctx context.Context, deploymentID string) (Activation, error) {
@@ -100,7 +100,7 @@ func lockActivationProject(ctx context.Context, tx pgx.Tx, claim Claim, stages .
 
 func runningActivationTarget(ctx context.Context, tx pgx.Tx, target RouteBinding) error {
 	var matches bool
-	err := tx.QueryRow(ctx, `SELECT container_id = $3 AND observed_status = 'running' AND running IS TRUE AND host_port = $4
+	err := tx.QueryRow(ctx, `SELECT container_id = $3 AND observed_status = 'running' AND running IS TRUE AND host_port = $4 AND absent_at IS NULL
 		FROM runtime_instances WHERE id = $1 AND deployment_id = $2`, target.InstanceID, target.DeploymentID, target.ContainerID, target.HostPort).Scan(&matches)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrInvalidTransition

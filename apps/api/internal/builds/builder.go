@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/url"
 	"path/filepath"
 	"regexp"
@@ -38,6 +39,7 @@ type Image struct {
 }
 
 type engine interface {
+	DialHijack(context.Context, string, string, map[string][]string) (net.Conn, error)
 	ImageBuild(context.Context, io.Reader, client.ImageBuildOptions) (client.ImageBuildResult, error)
 	ImageInspect(context.Context, string, ...client.ImageInspectOption) (client.ImageInspectResult, error)
 	BuildCancel(context.Context, string, client.BuildCancelOptions) (client.BuildCancelResult, error)
@@ -96,6 +98,7 @@ func (b *Builder) Build(ctx context.Context, input Input) (result Image, resultE
 	}
 	ctx, cancel := context.WithTimeout(ctx, b.timeout)
 	defer cancel()
+	buildContext := ctx
 	buildID, reference := identity.id, identity.reference
 	started := false
 	defer func() {
@@ -103,8 +106,8 @@ func (b *Builder) Build(ctx context.Context, input Input) (result Image, resultE
 			return
 		}
 		result = Image{}
-		if ctx.Err() != nil {
-			resultErr = ctx.Err()
+		if buildContext.Err() != nil {
+			resultErr = buildContext.Err()
 		}
 		cancel()
 		if started {
@@ -136,11 +139,17 @@ func (b *Builder) Build(ctx context.Context, input Input) (result Image, resultE
 		return Image{}, err
 	}
 	defer func() { resultErr = errors.Join(resultErr, archive.Close()) }()
+	activeSession, err := startBuildSession(ctx, b.docker)
+	if err != nil {
+		return Image{}, err
+	}
+	ctx = activeSession.ctx
+	defer func() { resultErr = errors.Join(resultErr, activeSession.Close()) }()
 	labels := identity.labels()
 	started = true
 	response, err := b.docker.ImageBuild(ctx, archive, client.ImageBuildOptions{
 		Version: build.BuilderBuildKit, Dockerfile: "Dockerfile", Tags: []string{reference},
-		Labels: labels, BuildID: buildID, Remove: true, ForceRemove: true,
+		Labels: labels, BuildID: buildID, SessionID: activeSession.session.ID(), Remove: true, ForceRemove: true,
 	})
 	if err != nil {
 		return Image{}, err

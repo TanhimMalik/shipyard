@@ -18,5 +18,63 @@ services:
       retries: 10
       start_period: 10s
 
+  engine:
+    profiles: [engine]
+    build:
+      context: ..
+      dockerfile: infrastructure/api.Dockerfile
+    network_mode: host
+    environment:
+      SHIPYARD_DATABASE_URL: postgres://shipyard:${SHIPYARD_DB_PASSWORD:?Set SHIPYARD_DB_PASSWORD in infrastructure/.env}@127.0.0.1:5432/shipyard?sslmode=disable
+      SHIPYARD_API_ADDR: 127.0.0.1:8080
+      SHIPYARD_EXECUTOR_ENABLED: "true"
+      SHIPYARD_ALLOWED_REPOSITORIES: ${SHIPYARD_ALLOWED_REPOSITORIES:-}
+      SHIPYARD_WORKSPACE_ROOT: /var/lib/shipyard/workspaces
+      SHIPYARD_DOCKER_HOST: unix:///var/run/docker.sock
+      SHIPYARD_ROUTES_DIR: /var/lib/shipyard/routes
+      SHIPYARD_TRAEFIK_URL: http://127.0.0.1:8180
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - engine_workspaces:/var/lib/shipyard/workspaces
+      - engine_routes:/var/lib/shipyard/routes
+    depends_on:
+      postgres:
+        condition: service_healthy
+      traefik:
+        condition: service_started
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "curl",
+          "--fail",
+          "--silent",
+          "--max-time",
+          "2",
+          "http://127.0.0.1:8080/api/health",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 15s
+    stop_grace_period: 15s
+
+  traefik:
+    profiles: [engine]
+    image: traefik:v3.7.16@sha256:1336e85aaed293bd63d005086e0dd013b04078b26aaeb1c18b26a2f928af7e65
+    network_mode: host
+    command:
+      - --entrypoints.web.address=127.0.0.1:8180
+      - --providers.file.directory=/var/lib/shipyard/routes
+      - --providers.file.watch=true
+      - --providers.docker=false
+      - --api=false
+      - --global.checknewversion=false
+      - --global.sendanonymoususage=false
+    volumes:
+      - engine_routes:/var/lib/shipyard/routes:ro
+
 volumes:
   postgres_data:
+  engine_workspaces:
+  engine_routes:

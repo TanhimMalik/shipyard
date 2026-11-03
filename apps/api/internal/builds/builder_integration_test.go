@@ -52,6 +52,30 @@ func TestBuildKitImageIsAvailableInDocker(t *testing.T) {
 	}
 }
 
+func TestBuildKitPullsPublicBaseWithAnonymousSession(t *testing.T) {
+	builder := integrationBuilder(t)
+	builder.timeout = 2 * time.Minute
+	builder.docker = &observedBuildEngine{engine: builder.docker, pullParent: true}
+	root := t.TempDir()
+	writeBuildFixture(t, root, "Dockerfile", "FROM busybox:1.37.0\nRUN printf 'shipyard-public-base\\n' > /shipyard-marker\n")
+	input := Input{CheckoutPath: root, DeploymentID: "00000000-0000-4000-8000-000000000043", CommitSHA: strings.Repeat("c", 40)}
+	image, err := builder.Build(t.Context(), input)
+	if err != nil {
+		t.Fatalf("build from public base without pre-pulling it: %v", err)
+	}
+	t.Cleanup(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if _, err := builder.docker.ImageRemove(ctx, image.Reference, client.ImageRemoveOptions{PruneChildren: false}); err != nil {
+			t.Errorf("remove public-base fixture image: %v", err)
+		}
+	})
+	inspected, err := builder.docker.ImageInspect(t.Context(), image.Reference)
+	if err != nil || inspected.ID != image.ID || len(inspected.RootFS.Layers) < 2 {
+		t.Fatalf("public-base build did not retain its base and RUN layers: image=%s, error=%v", image.ID, err)
+	}
+}
+
 func TestBuildKitFailureLeavesNoTaggedImage(t *testing.T) {
 	for _, excluded := range []bool{false, true} {
 		name := "missing COPY input"
@@ -105,10 +129,14 @@ func writeBuildFixture(t *testing.T, root, name, data string) {
 
 type observedBuildEngine struct {
 	engine
-	reference string
+	reference  string
+	pullParent bool
 }
 
 func (e *observedBuildEngine) ImageBuild(ctx context.Context, archive io.Reader, options client.ImageBuildOptions) (client.ImageBuildResult, error) {
 	e.reference = options.Tags[0]
+	if e.pullParent {
+		options.PullParent = true
+	}
 	return e.engine.ImageBuild(ctx, archive, options)
 }

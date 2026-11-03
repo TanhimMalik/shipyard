@@ -1,0 +1,14 @@
+**
+!apps/
+!apps/api/
+!apps/api/go.mod
+!apps/api/go.sum
+!apps/api/cmd/
+!apps/api/cmd/**
+!apps/api/internal/
+!apps/api/internal/**
+!apps/api/migrations/
+!apps/api/migrations/**
+!infrastructure/
+!infrastructure/api.Dockerfile
+!infrastructure/engine-entrypoint.sh

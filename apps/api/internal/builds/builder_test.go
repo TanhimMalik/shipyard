@@ -6,6 +6,7 @@ import (
 	"io"
 	"log/slog"
 	"maps"
+	"net"
 	"os"
 	"path/filepath"
 	"strings"
@@ -38,8 +39,8 @@ func TestBuilderBuildVerifiesLocalImageAndOwnsResponse(t *testing.T) {
 	if options.Version != build.BuilderBuildKit || options.Dockerfile != "Dockerfile" || len(options.Tags) != 1 || options.Tags[0] != first.Reference {
 		t.Fatalf("unexpected build request: %+v", options)
 	}
-	if options.AuthConfigs != nil || options.BuildArgs != nil || options.SessionID != "" || options.RemoteContext != "" || options.Outputs != nil {
-		t.Error("minimal build unexpectedly supplied auth, arguments, session, remote context, or exporters")
+	if options.AuthConfigs != nil || options.BuildArgs != nil || options.SessionID == "" || options.SessionID != fake.sessionID || options.RemoteContext != "" || options.Outputs != nil {
+		t.Error("build did not use its anonymous session or unexpectedly supplied auth, arguments, remote context, or exporters")
 	}
 	if options.BuildID == "" || options.Labels["io.shipyard.managed"] != "true" ||
 		options.Labels["io.shipyard.deployment_id"] != input.DeploymentID ||
@@ -224,6 +225,7 @@ func TestNewBuilderRequiresExplicitLocalSocketAndBoundedTimeout(t *testing.T) {
 }
 
 type builderTestEngine struct {
+	sessionID                        string
 	options                          client.ImageBuildOptions
 	stream, inspectID, inspected     string
 	wrongLabels                      bool
@@ -233,6 +235,16 @@ type builderTestEngine struct {
 	buildCalls, uploadBytes          int
 	canceled, removed                []string
 	badCleanupContext, unsafeRemoval bool
+}
+
+func (f *builderTestEngine) DialHijack(_ context.Context, _ string, _ string, metadata map[string][]string) (net.Conn, error) {
+	f.sessionID = metadata["X-Docker-Expose-Session-Uuid"][0]
+	local, remote := net.Pipe()
+	go func() {
+		_, _ = io.Copy(io.Discard, remote)
+		_ = remote.Close()
+	}()
+	return local, nil
 }
 
 func (f *builderTestEngine) ImageBuild(_ context.Context, archive io.Reader, options client.ImageBuildOptions) (client.ImageBuildResult, error) {

@@ -4,12 +4,13 @@ Shipyard is a single-host deployment platform built with Go, Next.js, PostgreSQL
 and Docker. The frontend will run on Vercel; the deployment engine will run on one
 Linux host.
 
-It's still in development. The local UI can queue deployments, show history and
-events, and follow container output. The worker fetches approved repositories,
-builds Dockerfiles, checks readiness, activates verified Traefik routes, and
-recovers crashed app instances. Remote admin access is not enabled yet.
+The local V1 queues deployments, shows history and events, and follows container
+output. The worker fetches approved repositories, builds Dockerfiles, checks
+readiness, activates verified Traefik routes, and recovers crashed app instances.
+Remote admin access is not enabled yet.
 
 See [local routing](docs/routing.md) for the native-host setup and activation behavior.
+For the complete local stack, follow the [deployment demo](docs/demo.md).
 
 ## Run locally
 
@@ -105,6 +106,7 @@ Run `gofmt -l .` to check Go formatting.
 
 Integration tests use `go test -race -tags=integration ./...` with
 `SHIPYARD_TEST_DATABASE_URL` pointing to local PostgreSQL. They create isolated
+schemas. Stop the deployment worker first: its database lock is shared across
 schemas. Set `SHIPYARD_TEST_DOCKER_HOST` to a disposable Linux engine to include
 build, runtime, and readiness checks. HTTP checks need access to that host's loopback;
 `SHIPYARD_TEST_DOCKER_HTTP_PROXY` accepts a SOCKS5 URL for VM setups. Set

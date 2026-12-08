@@ -1,4 +1,4 @@
-import { GitBranch } from "lucide-react";
+import { ArrowUpRight, GitBranch } from "lucide-react";
 import Link from "next/link";
 import type { Deployment } from "../../lib/deployments.ts";
 import { StatusBadge, Timestamp } from "./presentation";
@@ -12,10 +12,12 @@ export function DeploymentTable({
 }) {
   if (deployments.length === 0)
     return (
-      <div className="rounded-lg border border-dashed border-border-strong px-5 py-10 text-center">
+      <div className="rounded-lg border border-border bg-card px-5 py-10 text-center">
         <h3 className="text-sm font-medium">No deployments yet</h3>
         <p className="mt-2 text-sm text-muted-foreground">
-          Deploy this project to start its history.
+          {projectNames
+            ? "Deploy a project to start seeing activity here."
+            : "Deploy this project to start its history."}
         </p>
       </div>
     );
@@ -44,10 +46,15 @@ export function DeploymentTable({
               <td className="px-4 py-3">
                 <Link
                   href={`/deployments/${deployment.id}`}
-                  className="inline-block rounded-sm font-medium underline-offset-4 hover:underline"
+                  className="group inline-flex items-center gap-1.5 rounded-sm font-medium [overflow-wrap:anywhere] underline-offset-4 hover:underline"
                 >
                   {projectNames?.[deployment.project_id] ??
                     deployment.id.slice(0, 8)}
+                  <ArrowUpRight
+                    size={13}
+                    className="shrink-0 text-muted-foreground group-hover:text-foreground"
+                    aria-hidden="true"
+                  />
                 </Link>
                 {projectNames && (
                   <p className="mt-1 font-mono text-xs text-muted-foreground">

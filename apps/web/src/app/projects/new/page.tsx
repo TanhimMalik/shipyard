@@ -16,9 +16,10 @@ export default function NewProjectPage() {
         Back to projects
       </Link>
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">New project</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">New project</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Save the repository and runtime settings for your application.
+          Add a Git repository with a Dockerfile and tell Shipyard where your
+          application listens.
         </p>
       </div>
       <CreateProjectForm />

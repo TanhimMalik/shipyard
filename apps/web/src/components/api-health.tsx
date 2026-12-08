@@ -1,23 +1,28 @@
 "use client";
 
-import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
+import {
+  CircleAlert,
+  CircleCheck,
+  LoaderCircle,
+  RefreshCw,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 
 type HealthState = "checking" | "available" | "unavailable";
 
 const states = {
   checking: {
-    label: "Checking Go API",
+    label: "Checking API",
     icon: LoaderCircle,
     iconClass: "animate-spin text-muted-foreground motion-reduce:animate-none",
   },
   available: {
-    label: "Go API available",
+    label: "API online",
     icon: CircleCheck,
     iconClass: "text-success",
   },
   unavailable: {
-    label: "Go API unavailable",
+    label: "API unavailable",
     icon: CircleAlert,
     iconClass: "text-danger",
   },
@@ -69,22 +74,28 @@ export function ApiHealth() {
   }, [attempt]);
 
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card py-1 pl-3 text-sm text-secondary-foreground">
-      <p role="status" aria-atomic="true" className="flex items-center gap-2">
-        <Icon size={16} className={iconClass} aria-hidden="true" />
-        {label}
+    <div className="flex items-center gap-1 rounded-lg border border-border bg-card pl-2.5 text-xs text-secondary-foreground sm:gap-2">
+      <p
+        role="status"
+        aria-atomic="true"
+        title={label}
+        className="flex items-center gap-1.5"
+      >
+        <Icon size={14} className={iconClass} aria-hidden="true" />
+        <span className="sr-only sm:not-sr-only">{label}</span>
       </p>
       <button
         type="button"
-        aria-label="Check Go API again"
+        aria-label="Check API again"
+        title="Check API again"
         disabled={health === "checking"}
         onClick={() => {
           setHealth("checking");
           setAttempt((current) => current + 1);
         }}
-        className="flex min-h-11 items-center rounded-lg px-3 font-medium hover:bg-muted disabled:cursor-wait disabled:opacity-50"
+        className="flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-wait disabled:opacity-50"
       >
-        Check again
+        <RefreshCw size={14} aria-hidden="true" />
       </button>
     </div>
   );

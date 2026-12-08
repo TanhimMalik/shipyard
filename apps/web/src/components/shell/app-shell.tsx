@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ApiHealth } from "../api-health";
 import { ThemeToggle } from "../theme-toggle";
 import { MobileNavigation } from "./mobile-navigation";
 import { SidebarContent } from "./sidebar-content";
@@ -19,18 +20,21 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="min-w-0">
-        <header className="flex h-16 items-center justify-between gap-3 border-b border-border px-4 md:px-6">
+        <header className="flex h-16 items-center justify-between gap-2 border-b border-border bg-sidebar px-3 sm:px-5 lg:px-8">
           <div className="flex min-w-0 items-center gap-2 text-sm">
             <MobileNavigation />
             <ShellBreadcrumb />
           </div>
-          <ThemeToggle />
+          <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+            <ApiHealth />
+            <ThemeToggle />
+          </div>
         </header>
 
         <main
           id="main-content"
           tabIndex={-1}
-          className="mx-auto max-w-7xl p-4 md:p-6"
+          className="@container mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-9"
         >
           {children}
         </main>

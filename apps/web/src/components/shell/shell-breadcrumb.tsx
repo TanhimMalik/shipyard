@@ -1,6 +1,8 @@
 "use client";
 
+import { ChevronRight } from "lucide-react";
 import { usePathname } from "next/navigation";
+import { BrandMark } from "../brand-mark";
 
 export function ShellBreadcrumb() {
   const pathname = usePathname();
@@ -19,12 +21,19 @@ export function ShellBreadcrumb() {
               : "Overview";
 
   return (
-    <>
-      <span className="text-secondary-foreground">Shipyard</span>
-      <span aria-hidden="true" className="text-border-strong">
-        /
+    <div className="flex min-w-0 items-center gap-2">
+      <BrandMark className="size-7 shrink-0 md:hidden" />
+      <span className="sr-only text-muted-foreground md:not-sr-only">
+        Shipyard
       </span>
-      <span>{label}</span>
-    </>
+      <ChevronRight
+        size={14}
+        className="hidden shrink-0 text-muted-foreground md:block"
+        aria-hidden="true"
+      />
+      <span className="truncate font-medium" title={label}>
+        {label}
+      </span>
+    </div>
   );
 }

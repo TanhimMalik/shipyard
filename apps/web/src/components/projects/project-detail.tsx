@@ -1,6 +1,14 @@
 "use client";
 
-import { ArrowLeft, ExternalLink, GitBranch, Terminal } from "lucide-react";
+import {
+  ArrowLeft,
+  Box,
+  ExternalLink,
+  GitBranch,
+  Route,
+  Target,
+  Terminal,
+} from "lucide-react";
 import Link from "next/link";
 import { useCallback, type ReactNode } from "react";
 import { getProject } from "../../lib/project-client.ts";
@@ -11,7 +19,12 @@ import {
 import { instanceState, isUnfinished } from "../../lib/deployments.ts";
 import { DeployButton } from "../deployments/deploy-button";
 import { DeploymentTable } from "../deployments/deployment-table";
-import { LoadError, Loading, Timestamp } from "../deployments/presentation";
+import {
+  LoadError,
+  Loading,
+  secondaryClass,
+  Timestamp,
+} from "../deployments/presentation";
 import { useRemoteData } from "../deployments/use-remote-data";
 
 export function ProjectDetail({ id }: { id: string }) {
@@ -40,7 +53,7 @@ function ProjectContent({ id }: { id: string }) {
           <ArrowLeft size={15} aria-hidden="true" />
           Back to projects
         </Link>
-        <h1 className="text-2xl font-semibold tracking-tight">Project</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Project</h1>
         {state.error ? (
           <LoadError error={state.error} retry={state.refresh} />
         ) : (
@@ -68,7 +81,7 @@ function ProjectContent({ id }: { id: string }) {
       </Link>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight break-words">
+          <h1 className="text-3xl font-semibold tracking-tight [overflow-wrap:anywhere]">
             {project.name}
           </h1>
           <p className="mt-2 flex flex-wrap items-center gap-1.5 font-mono text-xs break-all text-muted-foreground">
@@ -78,10 +91,24 @@ function ProjectContent({ id }: { id: string }) {
             <span className="min-w-0 break-all">{project.slug}</span>
           </p>
         </div>
-        <DeployButton
-          projectID={id}
-          disabled={unfinished || Boolean(recovering)}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          {status.active && status.app_url && (
+            <a
+              href={status.app_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={secondaryClass}
+            >
+              Open application
+              <ExternalLink size={14} aria-hidden="true" />
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          )}
+          <DeployButton
+            projectID={id}
+            disabled={unfinished || Boolean(recovering)}
+          />
+        </div>
       </div>
       <nav
         aria-label="Project navigation"
@@ -133,9 +160,10 @@ function ProjectContent({ id }: { id: string }) {
           </p>
         </div>
       )}
-      <div className="grid gap-4 lg:grid-cols-3">
-        <section className="rounded-lg border border-border bg-card p-4">
-          <h2 className="text-xs font-medium text-muted-foreground">
+      <div className="grid gap-4 @min-[36rem]:grid-cols-3">
+        <section className="rounded-lg border border-border bg-card p-4 sm:p-5">
+          <h2 className="flex items-center gap-2 text-sm font-semibold">
+            <Route size={16} className="text-success" aria-hidden="true" />
             Active route
           </h2>
           {status.active ? (
@@ -149,18 +177,7 @@ function ProjectContent({ id }: { id: string }) {
               <p className="mt-2 text-xs leading-5 text-muted-foreground">
                 The release selected by the saved route.
               </p>
-              {status.app_url ? (
-                <a
-                  href={status.app_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-3 inline-flex min-h-9 max-w-full items-center gap-2 rounded-md text-sm text-primary underline-offset-4 hover:underline"
-                >
-                  <span className="truncate">Open application</span>
-                  <ExternalLink size={14} aria-hidden="true" />
-                  <span className="sr-only"> (opens in a new tab)</span>
-                </a>
-              ) : (
+              {!status.app_url && (
                 <p className="mt-3 text-xs text-muted-foreground">
                   Application URL is not configured.
                 </p>
@@ -176,9 +193,10 @@ function ProjectContent({ id }: { id: string }) {
             </>
           )}
         </section>
-        <section className="rounded-lg border border-border bg-card p-4">
-          <h2 className="text-xs font-medium text-muted-foreground">
-            Container observation
+        <section className="rounded-lg border border-border bg-card p-4 sm:p-5">
+          <h2 className="flex items-center gap-2 text-sm font-semibold">
+            <Box size={16} className="text-info" aria-hidden="true" />
+            Container status
           </h2>
           <p
             className={`mt-3 text-sm font-medium ${current?.absent_at ? "text-danger" : ""}`}
@@ -204,8 +222,13 @@ function ProjectContent({ id }: { id: string }) {
             View container logs
           </Link>
         </section>
-        <section className="rounded-lg border border-border bg-card p-4">
-          <h2 className="text-xs font-medium text-muted-foreground">
+        <section className="rounded-lg border border-border bg-card p-4 sm:p-5">
+          <h2 className="flex items-center gap-2 text-sm font-semibold">
+            <Target
+              size={16}
+              className="text-muted-foreground"
+              aria-hidden="true"
+            />
             Desired release
           </h2>
           {status.desired ? (
@@ -238,7 +261,10 @@ function ProjectContent({ id }: { id: string }) {
         aria-labelledby="recent-deployments-heading"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="recent-deployments-heading" className="text-base font-medium">
+          <h2
+            id="recent-deployments-heading"
+            className="text-lg font-semibold tracking-tight"
+          >
             Recent deployments
           </h2>
           <Link

@@ -1,12 +1,17 @@
 "use client";
 
-import { ExternalLink, FolderOpen, Plus, RefreshCw } from "lucide-react";
+import {
+  ArrowRight,
+  ExternalLink,
+  FolderOpen,
+  Plus,
+  RefreshCw,
+  Search,
+} from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { actionClass, secondaryClass } from "../deployments/presentation";
 import { useProjectDirectory } from "./use-project-directory";
-
-const secondaryAction =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border-strong bg-card px-3 text-sm font-medium hover:bg-muted disabled:cursor-wait disabled:opacity-60";
 
 export function ProjectDirectory() {
   const directory = useProjectDirectory();
@@ -29,23 +34,20 @@ export function ProjectDirectory() {
       : "";
 
   return (
-    <section className="space-y-5">
+    <section className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Projects</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Projects</h1>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={directory.refresh}
             disabled={refreshing}
-            className={secondaryAction}
+            className={secondaryClass}
           >
             <RefreshCw size={16} aria-hidden="true" />
             {refreshing && directory.loaded ? "Refreshing…" : "Refresh"}
           </button>
-          <Link
-            href="/projects/new"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary-hover px-4 text-sm font-semibold text-primary-foreground hover:brightness-95"
-          >
+          <Link href="/projects/new" className={actionClass}>
             <Plus size={16} aria-hidden="true" />
             New project
           </Link>
@@ -56,18 +58,25 @@ export function ProjectDirectory() {
       </p>
 
       {directory.loaded && directory.projects.length > 0 && (
-        <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <label htmlFor="project-search" className="sr-only">
             Search loaded projects
           </label>
-          <input
-            id="project-search"
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search loaded projects"
-            className="min-h-11 w-full rounded-lg border border-border bg-card px-3 text-sm placeholder:text-muted-foreground sm:max-w-md"
-          />
+          <div className="relative w-full sm:max-w-sm">
+            <Search
+              size={16}
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+            />
+            <input
+              id="project-search"
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search loaded projects"
+              className="min-h-11 w-full rounded-lg border border-border-strong bg-card pr-3 pl-9 text-sm placeholder:text-muted-foreground"
+            />
+          </div>
           <p className="text-xs text-muted-foreground">
             {filteredProjects.length} of {directory.projects.length} loaded
             projects
@@ -89,7 +98,7 @@ export function ProjectDirectory() {
               type="button"
               onClick={directory.refresh}
               disabled={refreshing}
-              className={secondaryAction}
+              className={secondaryClass}
             >
               {refreshing ? "Trying again…" : "Retry"}
             </button>
@@ -121,12 +130,10 @@ export function ProjectDirectory() {
             </p>
           ) : null}
           {directory.projects.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-border-strong bg-card px-5 py-12 text-center">
-              <FolderOpen
-                size={28}
-                aria-hidden="true"
-                className="mx-auto mb-3 text-secondary-foreground"
-              />
+            <div className="rounded-lg border border-border bg-card px-5 py-12 text-center">
+              <div className="mx-auto mb-4 flex size-11 items-center justify-center rounded-lg bg-success-subtle text-success-foreground">
+                <FolderOpen size={22} aria-hidden="true" />
+              </div>
               <h2 className="font-semibold">No projects yet</h2>
               <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-secondary-foreground">
                 Create a project to save its Git repository and application
@@ -153,18 +160,28 @@ export function ProjectDirectory() {
               {filteredProjects.map((project) => (
                 <li
                   key={project.id}
-                  className="grid min-w-0 gap-4 p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)]"
+                  className="grid min-w-0 gap-3 p-4 sm:gap-4 sm:p-5 @min-[34rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,0.85fr)] @min-[34rem]:items-center"
                 >
-                  <div className="min-w-0">
-                    <Link
-                      href={`/projects/${project.id}`}
-                      className="inline-block max-w-full rounded-sm font-medium [overflow-wrap:anywhere] underline-offset-4 hover:underline"
-                    >
-                      {project.name}
-                    </Link>
-                    <p className="mt-1 font-mono text-xs break-all text-secondary-foreground">
-                      {project.slug}
-                    </p>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-secondary-foreground">
+                      <FolderOpen size={18} aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <Link
+                        href={`/projects/${project.id}`}
+                        className="group inline-flex max-w-full items-center gap-1.5 rounded-sm font-semibold [overflow-wrap:anywhere] underline-offset-4 hover:underline"
+                      >
+                        {project.name}
+                        <ArrowRight
+                          size={13}
+                          aria-hidden="true"
+                          className="shrink-0 text-muted-foreground group-hover:text-foreground"
+                        />
+                      </Link>
+                      <p className="mt-1 font-mono text-xs break-all text-muted-foreground">
+                        {project.slug}
+                      </p>
+                    </div>
                   </div>
                   <div className="min-w-0">
                     <p className="mb-1 text-xs text-secondary-foreground">
@@ -187,7 +204,7 @@ export function ProjectDirectory() {
                       <span className="sr-only"> (opens in a new tab)</span>
                     </a>
                   </div>
-                  <dl className="flex min-w-0 flex-wrap gap-x-6 gap-y-2 sm:col-span-2 lg:col-span-1">
+                  <dl className="flex min-w-0 flex-wrap gap-x-5 gap-y-2">
                     <div className="min-w-0 flex-1">
                       <dt className="mb-1 text-xs text-secondary-foreground">
                         Branch
@@ -218,7 +235,7 @@ export function ProjectDirectory() {
                 type="button"
                 onClick={directory.loadMore}
                 disabled={directory.pending !== null}
-                className={secondaryAction}
+                className={secondaryClass}
               >
                 {loadingMore ? "Loading more…" : "Load more"}
               </button>

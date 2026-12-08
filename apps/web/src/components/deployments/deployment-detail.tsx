@@ -36,7 +36,7 @@ function DeploymentDetailContent({ id }: { id: string }) {
   if (!deployment)
     return (
       <div className="space-y-5">
-        <h1 className="text-2xl font-semibold tracking-tight">Deployment</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Deployment</h1>
         {state.error ? (
           <LoadError error={state.error} retry={state.refresh} />
         ) : (
@@ -63,11 +63,11 @@ function DeploymentDetailContent({ id }: { id: string }) {
       </Link>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="mb-2 text-xs font-medium text-muted-foreground">
-            Deployment attempt
-          </p>
-          <h1 className="font-mono text-2xl font-semibold tracking-tight">
-            {deployment.id.slice(0, 8)}
+          <h1 className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-3xl font-semibold tracking-tight">
+            Deployment
+            <span className="font-mono text-lg font-medium text-muted-foreground">
+              {deployment.id.slice(0, 8)}
+            </span>
           </h1>
           <p className="mt-2 flex flex-wrap items-center gap-1.5 font-mono text-xs text-muted-foreground">
             <GitBranch size={13} aria-hidden="true" />

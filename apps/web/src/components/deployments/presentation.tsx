@@ -28,7 +28,7 @@ export function StatusBadge({ status }: { status: DeploymentStatus }) {
           : LoaderCircle;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium whitespace-nowrap ${status === "FAILED" ? "border-danger/30 bg-danger/10 text-danger" : status === "RUNNING" ? "border-success/30 bg-success/10 text-success" : "border-border bg-muted text-secondary-foreground"}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap ${status === "FAILED" ? "bg-danger/10 text-danger" : status === "RUNNING" ? "bg-success-subtle text-success-foreground" : "bg-muted text-secondary-foreground"}`}
     >
       <Icon size={13} aria-hidden="true" />
       {labels[status]}

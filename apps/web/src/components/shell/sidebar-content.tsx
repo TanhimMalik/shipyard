@@ -22,19 +22,19 @@ export function SidebarContent({
 
   return (
     <>
-      <div className="flex h-16 items-center justify-between border-b border-border px-4">
+      <div className="flex h-16 items-center justify-between px-4">
         <Link
           href="/"
           onClick={onNavigate}
           aria-label="Shipyard overview"
-          className="flex items-center gap-2.5 rounded-sm font-semibold tracking-tight"
+          className="flex items-center gap-2.5 rounded-sm text-lg font-semibold tracking-tight"
         >
-          <BrandMark className="size-8" />
+          <BrandMark className="size-9" />
           <span>Shipyard</span>
         </Link>
         {closeButton}
       </div>
-      <nav aria-label="Main navigation" className="space-y-1 p-3">
+      <nav aria-label="Main navigation" className="space-y-1 px-3 pt-4">
         {links.map(({ href, label, icon: Icon }) => {
           const active =
             href === "/"
@@ -48,7 +48,7 @@ export function SidebarContent({
               href={href}
               aria-current={active ? "page" : undefined}
               onClick={onNavigate}
-              className={`flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium ${active ? "bg-muted text-sidebar-foreground" : "text-muted-foreground hover:bg-muted hover:text-sidebar-foreground"}`}
+              className={`flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium ${active ? "bg-success-subtle text-success-foreground" : "text-muted-foreground hover:bg-muted hover:text-sidebar-foreground"}`}
             >
               <Icon size={18} aria-hidden="true" />
               {label}

@@ -11,6 +11,7 @@ import type {
   ProjectField as FieldName,
   ProjectInput,
 } from "../../lib/projects.ts";
+import { actionClass } from "../deployments/presentation";
 import { ProjectField } from "./project-field";
 
 type Failure = {
@@ -98,7 +99,7 @@ export function CreateProjectForm() {
       ref={formRef}
       noValidate
       onSubmit={submit}
-      className="space-y-5 rounded-lg border border-border bg-card p-4 sm:p-5"
+      className="space-y-5 rounded-lg border border-border bg-card p-4 sm:p-6"
     >
       <p className="text-sm text-secondary-foreground">
         All fields are required.
@@ -202,11 +203,7 @@ export function CreateProjectForm() {
         />
       </fieldset>
       <div className="flex flex-wrap items-center gap-3 border-t border-border pt-5">
-        <button
-          type="submit"
-          disabled={pending}
-          className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-hover px-4 text-sm font-semibold text-primary-foreground hover:brightness-95 disabled:cursor-wait disabled:opacity-60"
-        >
+        <button type="submit" disabled={pending} className={actionClass}>
           {pending ? "Creating project…" : "Create project"}
         </button>
         {pending ? (

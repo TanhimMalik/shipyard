@@ -21,6 +21,8 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-ring: var(--ring);
   --color-success: var(--success);
+  --color-success-subtle: var(--success-subtle);
+  --color-success-foreground: var(--success-foreground);
   --color-danger: var(--danger);
   --color-warning: var(--warning);
   --color-info: var(--info);

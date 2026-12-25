@@ -104,7 +104,7 @@ func TestBuilderRejectsFailedOrUnverifiableBuildResults(t *testing.T) {
 
 func TestBuildResponseHasAByteLimit(t *testing.T) {
 	reader := strings.NewReader(strings.Repeat(" ", 17*1024*1024))
-	_, err := readBuildResult(reader)
+	_, err := readBuildResult(reader, &buildOutput{})
 	if err == nil || !strings.Contains(err.Error(), "exceeded") || reader.Len() < 1024*1024-1 {
 		t.Fatalf("oversized response was not bounded: error=%v, unread=%d", err, reader.Len())
 	}

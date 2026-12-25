@@ -6,8 +6,8 @@ import (
 	"io"
 )
 
-func readBuildResult(body io.Reader) (string, error) {
-	// Bound memory and output processing; BuildKit traces are not user-facing logs.
+func readBuildResult(body io.Reader, output *buildOutput) (string, error) {
+	// Bound memory and output processing.
 	limited := &io.LimitedReader{R: body, N: 16*1024*1024 + 1}
 	decoder := json.NewDecoder(limited)
 	var imageID string
@@ -36,7 +36,11 @@ func readBuildResult(body io.Reader) (string, error) {
 			if len(detail) > 4096 {
 				detail = detail[:4096]
 			}
+			output.line("ERROR: " + detail)
 			return "", errors.New(detail)
+		}
+		if message.ID == "moby.buildkit.trace" {
+			output.addTrace(message.Aux)
 		}
 		if message.ID == "moby.image.id" {
 			var result struct{ ID string }

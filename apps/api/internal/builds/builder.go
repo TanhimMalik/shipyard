@@ -101,6 +101,7 @@ func (b *Builder) Build(ctx context.Context, input Input) (result Image, resultE
 	buildContext := ctx
 	buildID, reference := identity.id, identity.reference
 	started := false
+	var output buildOutput
 	defer func() {
 		if resultErr == nil {
 			return
@@ -125,7 +126,7 @@ func (b *Builder) Build(ctx context.Context, input Input) (result Image, resultE
 				}
 			}
 		}
-		resultErr = &BuildError{cause: resultErr}
+		resultErr = &BuildError{cause: resultErr, Output: string(output.text)}
 	}()
 	if input.BuildID != "" {
 		if _, err := b.docker.ImageInspect(ctx, reference); err == nil {
@@ -136,6 +137,9 @@ func (b *Builder) Build(ctx context.Context, input Input) (result Image, resultE
 	}
 	archive, err := prepareContext(ctx, input.CheckoutPath)
 	if err != nil {
+		if errors.Is(err, ErrInvalidContext) || errors.Is(err, ErrContextTooLarge) {
+			output.line("ERROR: " + err.Error())
+		}
 		return Image{}, err
 	}
 	defer func() { resultErr = errors.Join(resultErr, archive.Close()) }()
@@ -157,7 +161,7 @@ func (b *Builder) Build(ctx context.Context, input Input) (result Image, resultE
 	defer response.Body.Close()
 	stopClose := context.AfterFunc(ctx, func() { _ = response.Body.Close() })
 	defer stopClose()
-	imageID, err := readBuildResult(response.Body)
+	imageID, err := readBuildResult(response.Body, &output)
 	if err != nil {
 		return Image{}, err
 	}
@@ -180,8 +184,10 @@ func (b *Builder) Build(ctx context.Context, input Input) (result Image, resultE
 }
 
 // BuildError keeps daemon/build diagnostics private and bounded. Its public
-// error text is safe to include in a higher-level failure response.
+// error text is safe to include in a higher-level failure response. Output is
+// the tail of the build's own progress, for the deployment's operator.
 type BuildError struct {
+	Output  string
 	cause   error
 	message string
 }

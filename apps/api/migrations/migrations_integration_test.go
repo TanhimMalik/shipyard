@@ -35,12 +35,12 @@ func TestProjectsMigrationPreservesDataOnRerun(t *testing.T) {
 	if err != nil {
 		t.Fatalf("apply initial migration: %v", err)
 	}
-	if len(results) != 8 {
-		t.Fatalf("initial migration applied %d migrations, want 8", len(results))
+	if len(results) != 9 {
+		t.Fatalf("initial migration applied %d migrations, want 9", len(results))
 	}
 	version, err := provider.GetDBVersion(ctx)
-	if err != nil || version != 8 {
-		t.Fatalf("migration version = %d, error = %v; want 8", version, err)
+	if err != nil || version != 9 {
+		t.Fatalf("migration version = %d, error = %v; want 9", version, err)
 	}
 
 	var before time.Time
@@ -83,8 +83,8 @@ func TestProjectsMigrationPreservesDataOnRerun(t *testing.T) {
 		t.Errorf("rerun applied %d migrations, want 0", len(results))
 	}
 	version, err = rerun.GetDBVersion(ctx)
-	if err != nil || version != 8 {
-		t.Fatalf("rerun version = %d, error = %v; want 8", version, err)
+	if err != nil || version != 9 {
+		t.Fatalf("rerun version = %d, error = %v; want 9", version, err)
 	}
 	preserved := scanProject(t, db.QueryRowContext(ctx, `
 		SELECT id::text, name, slug, git_url, branch, app_port, health_path,
@@ -236,12 +236,12 @@ func TestConcurrentInitialMigrations(t *testing.T) {
 	if t.Failed() {
 		return
 	}
-	if applied != 8 {
-		t.Errorf("concurrent providers applied %d migrations in total, want 8", applied)
+	if applied != 9 {
+		t.Errorf("concurrent providers applied %d migrations in total, want 9", applied)
 	}
 	version, err := first.GetDBVersion(ctx)
-	if err != nil || version != 8 {
-		t.Errorf("migration version = %d, error = %v; want 8", version, err)
+	if err != nil || version != 9 {
+		t.Errorf("migration version = %d, error = %v; want 9", version, err)
 	}
 }
 

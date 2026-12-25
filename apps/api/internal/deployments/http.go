@@ -27,6 +27,9 @@ func NewHandler(store Store) http.Handler {
 	mux.HandleFunc("GET /api/deployments/{id}", func(w http.ResponseWriter, r *http.Request) {
 		getDeployment(w, r, store)
 	})
+	mux.HandleFunc("GET /api/deployments/{id}/failure-output", func(w http.ResponseWriter, r *http.Request) {
+		getFailureOutput(w, r, store)
+	})
 	return httpapi.LocalOnly(mux)
 }
 
@@ -97,6 +100,24 @@ func getDeployment(w http.ResponseWriter, r *http.Request, store Store) {
 		return
 	}
 	httpapi.WriteJSON(w, http.StatusOK, deployment)
+}
+
+func getFailureOutput(w http.ResponseWriter, r *http.Request, store Store) {
+	id := r.PathValue("id")
+	if !httpapi.ValidID(id) {
+		httpapi.WriteError(w, http.StatusBadRequest, "Use a UUID deployment ID.")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	defer cancel()
+	output, err := store.FailureOutput(ctx, id)
+	if err != nil {
+		writeStoreError(w, "get failure output", err)
+		return
+	}
+	httpapi.WriteJSON(w, http.StatusOK, struct {
+		Output *string `json:"output"`
+	}{output})
 }
 
 func listDeployments(w http.ResponseWriter, r *http.Request, store Store) {

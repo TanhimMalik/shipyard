@@ -20,6 +20,7 @@ type Store interface {
 	Create(ctx context.Context, projectID string) (Deployment, error)
 	List(ctx context.Context, projectID string, limit, offset int) ([]Deployment, error)
 	Get(ctx context.Context, id string) (Deployment, error)
+	FailureOutput(ctx context.Context, id string) (*string, error)
 }
 
 type PostgresStore struct {

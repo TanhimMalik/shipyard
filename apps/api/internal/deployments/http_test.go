@@ -438,7 +438,15 @@ type httpTestStore struct {
 	create                           func(context.Context, string) (Deployment, error)
 	list                             func(context.Context, string, int, int) ([]Deployment, error)
 	get                              func(context.Context, string) (Deployment, error)
+	output                           func(context.Context, string) (*string, error)
 	createCalls, listCalls, getCalls int
+}
+
+func (s *httpTestStore) FailureOutput(ctx context.Context, id string) (*string, error) {
+	if s.output == nil {
+		return nil, errors.New("unexpected failure output call")
+	}
+	return s.output(ctx, id)
 }
 
 func (s *httpTestStore) Create(ctx context.Context, projectID string) (Deployment, error) {
@@ -543,3 +551,43 @@ func httpTestDeadline(t *testing.T, ctx context.Context) {
 }
 
 func httpTestIntPointer(value int) *int { return &value }
+
+func TestHTTPFailureOutput(t *testing.T) {
+	saved := "=> RUN go build\nmain.go:3: undefined: missing\n"
+	for _, tt := range []struct {
+		name, id string
+		output   *string
+		err      error
+		status   int
+		body     string
+	}{
+		{"saved", httpTestDeploymentID, &saved, nil, http.StatusOK, `{"output":"=\u003e RUN go build\nmain.go:3: undefined: missing\n"}`},
+		{"none saved", httpTestDeploymentID, nil, nil, http.StatusOK, `{"output":null}`},
+		{"missing deployment", httpTestDeploymentID, nil, ErrNotFound, http.StatusNotFound, ""},
+		{"storage failure", httpTestDeploymentID, nil, errors.New("private storage error"), http.StatusServiceUnavailable, ""},
+		{"invalid ID", "not-a-uuid", nil, nil, http.StatusBadRequest, ""},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			store := &httpTestStore{output: func(ctx context.Context, id string) (*string, error) {
+				httpTestDeadline(t, ctx)
+				if id != tt.id || tt.status == http.StatusBadRequest {
+					t.Errorf("unexpected failure output read for %q", id)
+				}
+				return tt.output, tt.err
+			}}
+			response := httptest.NewRecorder()
+			NewHandler(store).ServeHTTP(response, httptest.NewRequest(http.MethodGet, "http://127.0.0.1:8080/api/deployments/"+tt.id+"/failure-output", nil))
+			if tt.status != http.StatusOK {
+				httpTestErrorResponse(t, response, tt.status)
+				if strings.Contains(response.Body.String(), "private") {
+					t.Errorf("response exposed a storage error: %s", response.Body.String())
+				}
+				return
+			}
+			if response.Code != tt.status || strings.TrimSpace(response.Body.String()) != tt.body {
+				t.Errorf("response = %d %s, want %s", response.Code, response.Body.String(), tt.body)
+			}
+			httpTestJSONHeaders(t, response)
+		})
+	}
+}

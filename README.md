@@ -14,7 +14,7 @@ For the complete local stack, follow the [deployment demo](docs/demo.md).
 
 ## Run locally
 
-You'll need Node 24, pnpm 12.9.1, Go 1.27.2 or newer in the Go 1.27 series, and
+You'll need Node 24, pnpm 12.30.1, Go 1.27.2 or newer in the Go 1.27 series, and
 Docker with Compose. Source checkout also needs Git 2.39+ with libcurl 7.59+ on
 macOS or Linux.
 

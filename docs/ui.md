@@ -24,6 +24,13 @@ supports pause, filtering, and reconnect. Removing a container also removes its
 Docker logs. Durable deployment events remain available afterward. Logs are
 unavailable when the deployment engine is disabled.
 
+When a build or container fails, the worker saves the end of its output in
+PostgreSQL before cleanup: up to 64 KiB, and at most the last 200 lines for a
+container. The failed deployment's page shows it in place of live logs. Saved
+output includes anything the build or application printed, so avoid printing
+secrets. Failures without output, such as an entrypoint Docker cannot start,
+show only the recorded reason.
+
 ## Application links
 
 Set this server-only variable for the Next.js process to show application links:

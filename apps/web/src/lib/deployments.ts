@@ -114,6 +114,7 @@ export type Overview = {
   attention_count: number;
   recent_deployments: { project_name: string; deployment: Deployment }[];
 };
+export type FailureOutput = { output: string | null };
 export type LogEntry = { stream: "stdout" | "stderr"; message: string };
 
 type RecordValue = Record<string, unknown>;
@@ -360,6 +361,12 @@ export function isOverview(value: unknown): value is Overview {
         record(v) && text(v.project_name, 100) && isDeployment(v.deployment),
     )
   );
+}
+export function isFailureOutput(value: unknown): value is FailureOutput {
+  return record(value) && nullable(value.output, (v) => text(v, 65536));
+}
+export function withoutTerminalCodes(value: string) {
+  return value.replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, "");
 }
 export function isLogEntry(value: unknown): value is LogEntry {
   return (

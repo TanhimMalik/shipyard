@@ -10,6 +10,7 @@ import {
 import { instanceState } from "../../lib/deployments.ts";
 import { DeploymentStages } from "./deployment-stages";
 import { EventTimeline } from "./event-timeline";
+import { FailureOutput } from "./failure-output";
 import { LogPanel } from "./log-panel";
 import { LoadError, Loading, StatusBadge, Timestamp } from "./presentation";
 import { useRemoteData } from "./use-remote-data";
@@ -44,6 +45,7 @@ function DeploymentDetailContent({ id }: { id: string }) {
         )}
       </div>
     );
+  const failed = deployment.status === "FAILED";
   const active = status.data?.active?.deployment_id === deployment.id;
   const instance = active
     ? status.data?.instances.find(
@@ -98,6 +100,12 @@ function DeploymentDetailContent({ id }: { id: string }) {
             A failed replacement does not replace the previously active release.
           </p>
         </section>
+      )}
+      {failed && deployment.failure_stage !== "FETCHING_SOURCE" && (
+        <FailureOutput
+          deploymentID={deployment.id}
+          stage={deployment.failure_stage}
+        />
       )}
       <dl className="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
         <Info label="Source commit" mono>
@@ -202,11 +210,13 @@ function DeploymentDetailContent({ id }: { id: string }) {
           </p>
         </section>
       </div>
-      <LogPanel
-        key={instance?.id ?? id}
-        deploymentID={id}
-        instanceID={instance?.id}
-      />
+      {!failed && (
+        <LogPanel
+          key={instance?.id ?? id}
+          deploymentID={id}
+          instanceID={instance?.id}
+        />
+      )}
     </div>
   );
 }

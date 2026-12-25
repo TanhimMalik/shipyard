@@ -2,7 +2,11 @@
 
 import { Pause, Play, RotateCw, Terminal } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { isLogEntry, type LogEntry } from "../../lib/deployments.ts";
+import {
+  isLogEntry,
+  withoutTerminalCodes,
+  type LogEntry,
+} from "../../lib/deployments.ts";
 
 type Line = LogEntry & { key: string };
 const maxFrames = 1000,
@@ -196,7 +200,7 @@ function LogPanelContent({ deploymentID, instanceID }: LogPanelProps) {
               className="break-all whitespace-pre-wrap"
               title={line.stream}
             >
-              {line.message.replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, "")}
+              {withoutTerminalCodes(line.message)}
             </span>
           ))
         ) : (

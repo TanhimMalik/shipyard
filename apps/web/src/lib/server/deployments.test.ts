@@ -369,3 +369,28 @@ test("SSE control frames and reordered events cannot advance the resume cursor",
     assert.doesNotMatch(body, /id: 999/);
   }
 });
+
+test("failure output passes through only its bounded text", async (t) => {
+  configure(t);
+  let upstream: unknown = { output: "ERROR: exit code: 1", claim_token: "x" };
+  t.mock.method(globalThis, "fetch", async (url: URL) => {
+    assert.equal(
+      url.href,
+      `http://127.0.0.1:8080/api/deployments/${deploymentID}/failure-output`,
+    );
+    return Response.json(upstream);
+  });
+  const load = () =>
+    proxyDeployments(
+      request(`deployments/${deploymentID}/failure-output`),
+      "failure-output",
+      deploymentID,
+    );
+  assert.deepEqual(await (await load()).json(), {
+    output: "ERROR: exit code: 1",
+  });
+  upstream = { output: null };
+  assert.deepEqual(await (await load()).json(), { output: null });
+  for (upstream of [{}, { output: 1 }, { output: "x".repeat(65537) }])
+    assert.equal((await load()).status, 503);
+});

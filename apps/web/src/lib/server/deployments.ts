@@ -3,6 +3,7 @@ import {
   isDeployment,
   isDeploymentPage,
   isEventPage,
+  isFailureOutput,
   isOverview,
   isProjectStatus,
   isRuntimeInstance,
@@ -24,6 +25,7 @@ export type Resource =
   | "instances"
   | "history"
   | "deployment"
+  | "failure-output"
   | "events"
   | "stream"
   | "logs";
@@ -256,6 +258,8 @@ function publicResponse(
     data.instances.every(isRuntimeInstance)
   )
     return { instances: data.instances.map((i) => pick(i, instanceFields)) };
+  if (resource === "failure-output" && isFailureOutput(data))
+    return { output: data.output };
   if (resource === "events" && isEventPage(data)) {
     let after = url.searchParams.get("after") ?? "0";
     for (const event of data.events) {

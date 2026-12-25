@@ -2,11 +2,13 @@ import {
   isDeployment,
   isDeploymentPage,
   isEventPage,
+  isFailureOutput,
   isOverview,
   isProjectStatus,
   type Deployment,
   type DeploymentPage,
   type EventPage,
+  type FailureOutput,
   type Overview,
   type ProjectStatus,
 } from "./deployments.ts";
@@ -118,6 +120,16 @@ export function getDeployment(
   return requestData(
     `/api/deployments/${encodeURIComponent(id)}`,
     isDeployment,
+    signal,
+  );
+}
+export function getFailureOutput(
+  id: string,
+  signal?: AbortSignal,
+): Promise<FailureOutput> {
+  return requestData(
+    `/api/deployments/${encodeURIComponent(id)}/failure-output`,
+    isFailureOutput,
     signal,
   );
 }

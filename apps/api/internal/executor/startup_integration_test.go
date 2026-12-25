@@ -175,6 +175,20 @@ func TestExecutorBuildsAndStartsThroughQueuedAPI(t *testing.T) {
 				if _, err := docker.ImageInspect(t.Context(), reference); !errdefs.IsNotFound(err) {
 					t.Fatalf("failed attempt left image: %v", err)
 				}
+				output, err := store.FailureOutput(t.Context(), saved.ID)
+				if err != nil {
+					t.Fatal(err)
+				}
+				switch scenario {
+				case "missing COPY source":
+					if output == nil || !strings.Contains(*output, "COPY app /app") || !strings.Contains(*output, "ERROR: ") {
+						t.Fatalf("failed build lost its output: %v", output)
+					}
+				case "readiness timeout":
+					if output == nil || !strings.Contains(*output, "shipyard fixture warning") {
+						t.Fatalf("failed container lost its logs: %v", output)
+					}
+				}
 				return
 			}
 			if saved.ImageReference == nil || *saved.ImageReference != reference || saved.ImageID == nil || saved.InstanceID == nil {

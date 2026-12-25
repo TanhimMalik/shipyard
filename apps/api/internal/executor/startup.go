@@ -139,6 +139,7 @@ func (w *Worker) cleanupStartup(ctx context.Context, claim deployments.Claim, de
 			if err := w.recordInstance(ctx, claim, instance.ID, stopped); err != nil {
 				return err
 			}
+			w.saveContainerOutput(ctx, claim, spec)
 		}
 		removeCtx, remove := context.WithTimeout(ctx, 10*time.Second)
 		err = w.runtime.Remove(removeCtx, spec)

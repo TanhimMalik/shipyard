@@ -42,6 +42,7 @@ type testRuntime struct {
 	inspect func(context.Context, runtime.Spec) (runtime.Instance, error)
 	stop    func(context.Context, runtime.Spec) (runtime.Instance, error)
 	remove  func(context.Context, runtime.Spec) error
+	logs    func(context.Context, runtime.Spec, runtime.LogOptions) (runtime.LogStream, error)
 }
 
 func (r testRuntime) Create(ctx context.Context, spec runtime.Spec) (runtime.Instance, error) {
@@ -77,6 +78,13 @@ func (r testRuntime) Remove(ctx context.Context, spec runtime.Spec) error {
 	return nil
 }
 
+func (r testRuntime) OpenLogs(ctx context.Context, spec runtime.Spec, options runtime.LogOptions) (runtime.LogStream, error) {
+	if r.logs != nil {
+		return r.logs(ctx, spec, options)
+	}
+	return nil, runtime.ErrNotFound
+}
+
 func workerTestContainer(spec runtime.Spec, running bool) runtime.Instance {
 	id := spec.ContainerID
 	if id == "" {
@@ -101,6 +109,7 @@ type testStore struct {
 	readiness   func(context.Context, deployments.Claim, string, deployments.ReadinessObservation) (deployments.Deployment, error)
 	instance    func(context.Context, string) (deployments.RuntimeInstance, error)
 	observe     func(context.Context, deployments.Claim, string, deployments.Observation) (deployments.RuntimeInstance, error)
+	saveOutput  func(context.Context, deployments.Claim, string) error
 	fail        func(context.Context, deployments.Claim, string, string) (deployments.Deployment, error)
 	active      func(context.Context, string) (deployments.RouteBinding, error)
 	activation  func(context.Context, string) (deployments.Activation, error)
@@ -180,6 +189,12 @@ func (s testStore) RecordInstance(ctx context.Context, claim deployments.Claim, 
 		return s.observe(ctx, claim, id, observed)
 	}
 	return deployments.RuntimeInstance{ID: id, DeploymentID: claim.ID, ContainerID: &observed.ContainerID, ObservedStatus: &observed.Status, Running: &observed.Running, ExitCode: &observed.ExitCode, OOMKilled: &observed.OOMKilled}, nil
+}
+func (s testStore) SaveFailureOutput(ctx context.Context, claim deployments.Claim, output string) error {
+	if s.saveOutput != nil {
+		return s.saveOutput(ctx, claim, output)
+	}
+	return nil
 }
 func (s testStore) FailExecution(ctx context.Context, claim deployments.Claim, stage, reason string) (deployments.Deployment, error) {
 	return s.fail(ctx, claim, stage, reason)
@@ -434,7 +449,7 @@ func TestSourceFailuresPersistOnlyPublicReasons(t *testing.T) {
 
 func TestBuildFailuresCleanExactAttemptBeforeSavingPublicReason(t *testing.T) {
 	for _, failedStep := range []string{"", "cleanup", "failure write"} {
-		for _, buildError := range []error{errors.New("private Docker diagnostic"), context.DeadlineExceeded} {
+		for _, buildError := range []error{errors.New("private Docker diagnostic"), context.DeadlineExceeded, &builds.BuildError{Output: "private compiler output"}} {
 			t.Run(failedStep+"/"+buildError.Error(), func(t *testing.T) {
 				claim, sha := workerTestClaim(), strings.Repeat("a", 40)
 				fatalError := errors.New("cleanup or storage uncertain")
@@ -446,6 +461,11 @@ func TestBuildFailuresCleanExactAttemptBeforeSavingPublicReason(t *testing.T) {
 						return claim.Deployment, nil
 					},
 					beginBuild: func(context.Context, deployments.Claim) (deployments.Deployment, error) { return claim.Deployment, nil },
+					saveOutput: func(ctx context.Context, got deployments.Claim, output string) error {
+						workerTestWrite(t, ctx, got, claim)
+						calls = append(calls, "save "+output)
+						return errors.New("output storage unavailable")
+					},
 					fail: func(ctx context.Context, got deployments.Claim, stage, reason string) (deployments.Deployment, error) {
 						workerTestWrite(t, ctx, got, claim)
 						calls = append(calls, "fail")
@@ -474,9 +494,14 @@ func TestBuildFailuresCleanExactAttemptBeforeSavingPublicReason(t *testing.T) {
 					},
 				}}
 				err := w.execute(t.Context(), claim)
-				want := []string{"build", "cleanup", "fail"}
-				if failedStep == "cleanup" {
-					want = want[:2]
+				want := []string{"build"}
+				var withOutput *builds.BuildError
+				if errors.As(buildError, &withOutput) {
+					want = append(want, "save private compiler output")
+				}
+				want = append(want, "cleanup")
+				if failedStep != "cleanup" {
+					want = append(want, "fail")
 				}
 				if !reflect.DeepEqual(calls, want) || failedStep == "" && err != nil || failedStep != "" && !errors.Is(err, fatalError) {
 					t.Fatalf("calls=%v, error=%v", calls, err)

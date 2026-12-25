@@ -32,6 +32,7 @@ type store interface {
 	AbortActivation(context.Context, deployments.Claim, *deployments.RouteBinding, string) (deployments.Deployment, error)
 	GetInstance(context.Context, string) (deployments.RuntimeInstance, error)
 	RecordInstance(context.Context, deployments.Claim, string, deployments.Observation) (deployments.RuntimeInstance, error)
+	SaveFailureOutput(context.Context, deployments.Claim, string) error
 	FailExecution(context.Context, deployments.Claim, string, string) (deployments.Deployment, error)
 }
 
@@ -46,6 +47,7 @@ type containerRuntime interface {
 	Inspect(context.Context, runtime.Spec) (runtime.Instance, error)
 	Stop(context.Context, runtime.Spec) (runtime.Instance, error)
 	Remove(context.Context, runtime.Spec) error
+	OpenLogs(context.Context, runtime.Spec, runtime.LogOptions) (runtime.LogStream, error)
 }
 
 type fetcher interface {
@@ -310,6 +312,10 @@ func (w *Worker) execute(ctx context.Context, claim deployments.Claim) (resultEr
 			return ctx.Err()
 		}
 		slog.Error("Image build failed", "deployment_id", claim.ID, "error", err)
+		var buildError *builds.BuildError
+		if errors.As(err, &buildError) {
+			w.saveFailureOutput(ctx, claim, buildError.Output)
+		}
 		// Keep the claim unfinished if cancellation or cleanup is uncertain.
 		if err := w.builder.Cleanup(ctx, input, ""); err != nil {
 			return fmt.Errorf("clean failed build: %w", err)

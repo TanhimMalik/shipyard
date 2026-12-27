@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ArrowLeft,
   Box,
   ExternalLink,
   GitBranch,
@@ -46,13 +45,6 @@ function ProjectContent({ id }: { id: string }) {
   if (!state.data)
     return (
       <div className="space-y-5">
-        <Link
-          href="/projects"
-          className="inline-flex min-h-10 items-center gap-2 rounded-sm text-sm text-secondary-foreground"
-        >
-          <ArrowLeft size={15} aria-hidden="true" />
-          Back to projects
-        </Link>
         <h1 className="text-3xl font-semibold tracking-tight">Project</h1>
         {state.error ? (
           <LoadError error={state.error} retry={state.refresh} />
@@ -72,13 +64,6 @@ function ProjectContent({ id }: { id: string }) {
     status.recovery && !["FAILED", "COMPLETE"].includes(status.recovery.status);
   return (
     <div className="space-y-6">
-      <Link
-        href="/projects"
-        className="inline-flex min-h-10 items-center gap-2 rounded-sm text-sm text-secondary-foreground hover:text-foreground"
-      >
-        <ArrowLeft size={15} aria-hidden="true" />
-        Back to projects
-      </Link>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-3xl font-semibold tracking-tight [overflow-wrap:anywhere]">

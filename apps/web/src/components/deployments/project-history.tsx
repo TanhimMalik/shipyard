@@ -1,7 +1,5 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { listDeployments } from "../../lib/deployment-client.ts";
 import { isUnfinished, type Deployment } from "../../lib/deployments.ts";
@@ -62,13 +60,6 @@ function HistoryContent({ id }: { id: string }) {
   ];
   return (
     <div className="space-y-6">
-      <Link
-        href={`/projects/${id}`}
-        className="inline-flex min-h-10 items-center gap-2 rounded-sm text-sm text-secondary-foreground hover:text-foreground"
-      >
-        <ArrowLeft size={15} aria-hidden="true" />
-        Back to project
-      </Link>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">

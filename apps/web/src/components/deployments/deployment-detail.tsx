@@ -1,7 +1,6 @@
 "use client";
 
-import { ArrowLeft, ExternalLink, GitBranch } from "lucide-react";
-import Link from "next/link";
+import { ExternalLink, GitBranch } from "lucide-react";
 import { useCallback, type ReactNode } from "react";
 import {
   getDeployment,
@@ -56,13 +55,6 @@ function DeploymentDetailContent({ id }: { id: string }) {
       );
   return (
     <div className="space-y-6">
-      <Link
-        href={`/projects/${deployment.project_id}`}
-        className="inline-flex min-h-10 items-center gap-2 rounded-sm text-sm text-secondary-foreground hover:text-foreground"
-      >
-        <ArrowLeft size={15} aria-hidden="true" />
-        Back to project
-      </Link>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-3xl font-semibold tracking-tight">

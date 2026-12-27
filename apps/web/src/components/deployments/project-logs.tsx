@@ -1,7 +1,5 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
 import { useCallback, useState } from "react";
 import { getProjectStatus } from "../../lib/deployment-client.ts";
 import { instanceState } from "../../lib/deployments.ts";
@@ -26,13 +24,6 @@ function LogsContent({ id }: { id: string }) {
     ) ?? status?.instances[0];
   return (
     <div className="space-y-6">
-      <Link
-        href={`/projects/${id}`}
-        className="inline-flex min-h-10 items-center gap-2 rounded-sm text-sm text-secondary-foreground hover:text-foreground"
-      >
-        <ArrowLeft size={15} aria-hidden="true" />
-        Back to project
-      </Link>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">

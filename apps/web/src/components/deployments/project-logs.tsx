@@ -54,7 +54,7 @@ function LogsContent({ id }: { id: string }) {
               id="log-instance"
               value={instance?.id ?? ""}
               onChange={(event) => setSelected(event.target.value)}
-              className="min-h-10 max-w-full rounded-lg border border-border bg-card px-3 text-xs"
+              className="min-h-10 max-w-full rounded-lg border border-border-strong bg-card px-3 text-xs"
             >
               {status.instances.map((item) => (
                 <option key={item.id} value={item.id}>

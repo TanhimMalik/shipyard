@@ -151,7 +151,7 @@ function LogPanelContent({ deploymentID, instanceID }: LogPanelProps) {
             id="log-stream-filter"
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
-            className="min-h-9 rounded-md border border-border bg-background px-2 text-xs"
+            className="min-h-9 rounded-md border border-border-strong bg-background px-2 text-xs"
           >
             <option value="all">All output</option>
             <option value="stdout">stdout</option>
@@ -163,7 +163,7 @@ function LogPanelContent({ deploymentID, instanceID }: LogPanelProps) {
               setPaused((value) => !value);
               setStatus(paused ? "Connecting…" : "Paused");
             }}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border px-2 text-xs hover:bg-muted"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border-strong px-2 text-xs hover:bg-muted"
           >
             {paused ? (
               <Play size={13} aria-hidden="true" />
@@ -180,7 +180,7 @@ function LogPanelContent({ deploymentID, instanceID }: LogPanelProps) {
               setStatus("Connecting…");
               setRevision((n) => n + 1);
             }}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border px-2 text-xs hover:bg-muted disabled:opacity-50"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border-strong px-2 text-xs hover:bg-muted disabled:opacity-50"
           >
             <RotateCw size={13} aria-hidden="true" />
             Reconnect

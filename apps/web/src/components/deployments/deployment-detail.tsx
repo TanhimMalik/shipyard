@@ -195,7 +195,7 @@ function DeploymentDetailContent({ id }: { id: string }) {
                   href={status.data.app_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-10 items-center gap-2 rounded-md border border-border px-3 text-xs hover:bg-muted"
+                  className="inline-flex min-h-10 items-center gap-2 rounded-md border border-border-strong px-3 text-xs hover:bg-muted"
                 >
                   Open application
                   <ExternalLink size={13} aria-hidden="true" />

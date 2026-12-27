@@ -23,8 +23,8 @@ export function DeploymentTable({
     );
   return (
     <div className="overflow-x-auto rounded-lg border border-border bg-card">
-      <table className="w-full text-left text-sm">
-        <thead className="border-b border-border bg-muted/40 text-xs text-muted-foreground">
+      <table className="w-full text-left text-sm @max-xl:block">
+        <thead className="border-b border-border bg-muted/40 text-xs text-muted-foreground @max-xl:sr-only">
           <tr>
             <th scope="col" className="px-4 py-3 font-medium">
               {projectNames ? "Project / deployment" : "Deployment"}
@@ -40,10 +40,13 @@ export function DeploymentTable({
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-border">
+        <tbody className="divide-y divide-border @max-xl:block">
           {deployments.map((deployment) => (
-            <tr key={deployment.id} className="hover:bg-muted/30">
-              <td className="px-4 py-3">
+            <tr
+              key={deployment.id}
+              className="hover:bg-muted/30 @max-xl:grid @max-xl:grid-cols-[minmax(0,1fr)_auto] @max-xl:items-center @max-xl:gap-x-3 @max-xl:gap-y-1.5 @max-xl:px-4 @max-xl:py-3"
+            >
+              <td className="px-4 py-3 @max-xl:flex @max-xl:flex-wrap @max-xl:items-baseline @max-xl:gap-x-2 @max-xl:p-0">
                 <Link
                   href={`/deployments/${deployment.id}`}
                   className="group inline-flex items-center gap-1.5 rounded-sm font-medium [overflow-wrap:anywhere] underline-offset-4 hover:underline"
@@ -57,16 +60,16 @@ export function DeploymentTable({
                   />
                 </Link>
                 {projectNames && (
-                  <p className="mt-1 font-mono text-xs text-muted-foreground">
+                  <p className="mt-1 font-mono text-xs text-muted-foreground @max-xl:mt-0">
                     {deployment.id.slice(0, 8)}
                   </p>
                 )}
               </td>
-              <td className="px-4 py-3">
+              <td className="px-4 py-3 @max-xl:p-0 @max-xl:text-right">
                 <StatusBadge status={deployment.status} />
               </td>
-              <td className="max-w-64 px-4 py-3">
-                <div className="flex items-center gap-1.5 text-muted-foreground">
+              <td className="max-w-64 px-4 py-3 @max-xl:flex @max-xl:items-center @max-xl:gap-2 @max-xl:p-0">
+                <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
                   <GitBranch
                     size={13}
                     className="shrink-0"
@@ -79,11 +82,11 @@ export function DeploymentTable({
                     {deployment.branch}
                   </span>
                 </div>
-                <p className="mt-1 font-mono text-xs">
+                <p className="mt-1 shrink-0 font-mono text-xs @max-xl:mt-0">
                   {deployment.commit_sha?.slice(0, 8) ?? "Commit not fetched"}
                 </p>
               </td>
-              <td className="px-4 py-3 text-xs whitespace-nowrap text-muted-foreground">
+              <td className="px-4 py-3 text-xs whitespace-nowrap text-muted-foreground @max-xl:p-0 @max-xl:text-right">
                 <Timestamp value={deployment.created_at} />
               </td>
             </tr>

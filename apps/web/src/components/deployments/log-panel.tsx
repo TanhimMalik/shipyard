@@ -1,15 +1,18 @@
 "use client";
 
-import { Pause, Play, RotateCw, Terminal } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Pause, Play, RotateCw } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import {
   isLogEntry,
-  withoutTerminalCodes,
+  outputLines,
   type LogEntry,
+  type OutputLine,
 } from "../../lib/deployments.ts";
+import { secondaryClass } from "./presentation";
+import { TerminalOutput } from "./terminal-output";
 
-type Line = LogEntry & { key: string };
-const maxFrames = 1000,
+type Line = OutputLine & { key: string; stream: LogEntry["stream"] };
+const maxLines = 1000,
   maxCharacters = 512 * 1024;
 type LogPanelProps = { deploymentID: string; instanceID?: string };
 export function LogPanel(props: LogPanelProps) {
@@ -23,11 +26,11 @@ export function LogPanel(props: LogPanelProps) {
 function LogPanelContent({ deploymentID, instanceID }: LogPanelProps) {
   const [lines, setLines] = useState<Line[]>([]);
   const [paused, setPaused] = useState(false);
+  const [stopped, setStopped] = useState(false);
   const [revision, setRevision] = useState(0);
   const [status, setStatus] = useState("Connecting…");
   const [filter, setFilter] = useState("all");
   const [follow, setFollow] = useState(true);
-  const output = useRef<HTMLPreElement | null>(null);
   useEffect(() => {
     if (paused) return;
     const query = new URLSearchParams({ tail: "200", follow: "true" });
@@ -45,6 +48,7 @@ function LogPanelContent({ deploymentID, instanceID }: LogPanelProps) {
       finished = true;
       source.close();
       setStatus(message);
+      setStopped(true);
     };
     source.addEventListener("log-session", (event) => {
       try {
@@ -75,11 +79,16 @@ function LogPanelContent({ deploymentID, instanceID }: LogPanelProps) {
         const entry: unknown = JSON.parse((event as MessageEvent).data);
         if (!activeSession || !isLogEntry(entry))
           throw new Error("Invalid log entry");
-        buffered.push({ ...entry, key: `${session}:${sequence++}` });
-        let size = buffered.reduce((sum, line) => sum + line.message.length, 0);
-        while (buffered.length > maxFrames || size > maxCharacters) {
+        for (const line of outputLines(entry.message))
+          buffered.push({
+            ...line,
+            stream: entry.stream,
+            key: `${session}:${sequence++}`,
+          });
+        let size = buffered.reduce((sum, line) => sum + line.text.length, 0);
+        while (buffered.length > maxLines || size > maxCharacters) {
           const removed = buffered.shift();
-          if (removed) size -= removed.message.length;
+          if (removed) size -= removed.text.length;
         }
         setLines([...buffered]);
       } catch {
@@ -124,26 +133,23 @@ function LogPanelContent({ deploymentID, instanceID }: LogPanelProps) {
       source.close();
     };
   }, [deploymentID, instanceID, paused, revision]);
-  useEffect(() => {
-    if (follow && output.current)
-      output.current.scrollTop = output.current.scrollHeight;
-  }, [lines, follow]);
-  const visible = lines.filter(
-    (line) => filter === "all" || filter === line.stream,
+  const visible = useMemo(
+    () => lines.filter((line) => filter === "all" || filter === line.stream),
+    [lines, filter],
   );
   return (
     <section
       aria-labelledby="container-output-heading"
-      className="overflow-hidden rounded-lg border border-border bg-card"
+      className="min-w-0 space-y-3"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
-        <div className="flex items-center gap-2">
-          <Terminal size={16} aria-hidden="true" />
-          <h2 id="container-output-heading" className="text-sm font-medium">
-            Container output
-          </h2>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2
+          id="container-output-heading"
+          className="text-[1.0625rem] font-semibold"
+        >
+          Container output
+        </h2>
+        <div className="flex flex-wrap items-center gap-2.5">
           <label className="sr-only" htmlFor="log-stream-filter">
             Output stream
           </label>
@@ -151,82 +157,65 @@ function LogPanelContent({ deploymentID, instanceID }: LogPanelProps) {
             id="log-stream-filter"
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
-            className="min-h-9 rounded-md border border-border-strong bg-background px-2 text-xs"
+            className="min-h-11 rounded-lg border border-border-strong bg-card px-3 text-sm font-medium"
           >
             <option value="all">All output</option>
             <option value="stdout">stdout</option>
             <option value="stderr">stderr</option>
           </select>
-          <button
-            type="button"
-            onClick={() => {
-              setPaused((value) => !value);
-              setStatus(paused ? "Connecting…" : "Paused");
-            }}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border-strong px-2 text-xs hover:bg-muted"
-          >
-            {paused ? (
-              <Play size={13} aria-hidden="true" />
-            ) : (
-              <Pause size={13} aria-hidden="true" />
-            )}
-            {paused ? "Resume" : "Pause"}
-          </button>
-          <button
-            type="button"
-            disabled={paused}
-            onClick={() => {
-              setLines([]);
-              setStatus("Connecting…");
-              setRevision((n) => n + 1);
-            }}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border-strong px-2 text-xs hover:bg-muted disabled:opacity-50"
-          >
-            <RotateCw size={13} aria-hidden="true" />
-            Reconnect
-          </button>
+          {stopped ? (
+            <button
+              type="button"
+              onClick={() => {
+                setLines([]);
+                setStatus("Connecting…");
+                setStopped(false);
+                setRevision((n) => n + 1);
+              }}
+              className={secondaryClass}
+            >
+              <RotateCw size={14} aria-hidden="true" />
+              Reconnect
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setPaused((value) => !value);
+                setStatus(paused ? "Connecting…" : "Paused");
+              }}
+              className={secondaryClass}
+            >
+              {paused ? (
+                <Play size={14} aria-hidden="true" />
+              ) : (
+                <Pause size={14} aria-hidden="true" />
+              )}
+              {paused ? "Resume" : "Pause"}
+            </button>
+          )}
         </div>
       </div>
-      <pre
-        ref={output}
-        tabIndex={0}
-        aria-label="Docker container logs"
-        className="h-80 overflow-auto bg-terminal p-4 font-mono text-xs leading-6 text-terminal-foreground"
-      >
-        {visible.length ? (
-          visible.map((line) => (
-            <span
-              key={line.key}
-              className="break-all whitespace-pre-wrap"
-              title={line.stream}
-            >
-              {withoutTerminalCodes(line.message)}
-            </span>
-          ))
-        ) : (
-          <span className="text-terminal-foreground/60">
-            {paused
-              ? "Output is paused."
-              : "Waiting for container output. Logs appear once a managed container is available."}
-          </span>
-        )}
-      </pre>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-2 text-xs text-muted-foreground">
-        <p role="status">{status}</p>
-        <label className="flex min-h-8 items-center gap-2">
+      <TerminalOutput
+        label="Container output"
+        lines={visible}
+        follow={follow}
+        empty="No output to show."
+      />
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-sm">
+        <label className="flex min-h-11 items-center gap-2 text-secondary-foreground">
           <input
             type="checkbox"
             checked={follow}
             onChange={(event) => setFollow(event.target.checked)}
-            className="accent-primary"
+            className="size-4.5 accent-primary"
           />
-          Follow output
+          Follow new lines
         </label>
+        <p role="status" className="text-[0.8125rem] text-muted-foreground">
+          {status}
+        </p>
       </div>
-      <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
-        Live Docker stdout/stderr, starting with the latest 200 lines. Reconnect
-        refreshes the tail.
-      </p>
     </section>
   );
 }

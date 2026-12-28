@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { deploymentSteps, duration } from "./deployment-steps.ts";
-import type { Deployment, DeploymentEvent } from "./deployments.ts";
+import {
+  outputLines,
+  type Deployment,
+  type DeploymentEvent,
+} from "./deployments.ts";
 
 const id = "e0490669-4540-4345-a622-1e3a7a35c534";
 const start = Date.parse("2026-12-09T05:26:51Z");
@@ -132,4 +136,22 @@ test("duration keeps short steps readable", () => {
     [125_000, "2m 5s"],
   ] as const)
     assert.equal(duration(ms), expected);
+});
+
+test("output lines separate Docker's timestamp from the text", () => {
+  assert.deepEqual(
+    outputLines(
+      "2026-12-09T05:27:11.838712279Z 2026/12/09 05:27:11 Starting\r\n2026-12-09T05:27:12Z \u001b[31m  indented\u001b[0m\n2026-12-09T05:27:13.1Z\n",
+    ),
+    [
+      { time: "2026-12-09T05:27:11Z", text: "2026/12/09 05:27:11 Starting" },
+      { time: "2026-12-09T05:27:12Z", text: "  indented" },
+      { time: "2026-12-09T05:27:13Z", text: "" },
+    ],
+  );
+  assert.deepEqual(outputLines("#5 [2/3] RUN make\n\n#5 ERROR"), [
+    { time: null, text: "#5 [2/3] RUN make" },
+    { time: null, text: "" },
+    { time: null, text: "#5 ERROR" },
+  ]);
 });

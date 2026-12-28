@@ -22,7 +22,8 @@ Deployment events persist in PostgreSQL with their state changes. Older records
 have a labeled snapshot instead of a fabricated timeline. The detail page loads
 events and reconnects its live stream using the last event cursor.
 
-Container output comes directly from Docker stdout/stderr, with Docker timestamps.
+Container output comes directly from Docker stdout/stderr, with Docker timestamps
+shown in local time.
 Each stream pins a persisted instance and full container ID. Streams last up to
 30 seconds and have output limits; the viewer keeps bounded recent output and
 supports pause, filtering, and reconnect. Removing a container also removes its

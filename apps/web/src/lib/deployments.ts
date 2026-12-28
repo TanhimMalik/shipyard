@@ -368,6 +368,20 @@ export function isFailureOutput(value: unknown): value is FailureOutput {
 export function withoutTerminalCodes(value: string) {
   return value.replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, "");
 }
+export type OutputLine = { time: string | null; text: string };
+// Docker puts a UTC timestamp before each line of container output.
+export function outputLines(value: string): OutputLine[] {
+  return withoutTerminalCodes(value)
+    .replace(/\r?\n$/, "")
+    .split(/\r?\n/)
+    .map((line) => {
+      const match =
+        /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?Z(?: (.*))?$/.exec(line);
+      return match
+        ? { time: `${match[1]}Z`, text: match[2] ?? "" }
+        : { time: null, text: line };
+    });
+}
 export function isLogEntry(value: unknown): value is LogEntry {
   return (
     record(value) &&

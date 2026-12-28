@@ -1,26 +1,24 @@
 "use client";
 
-import {
-  ArrowRight,
-  ExternalLink,
-  FolderOpen,
-  Plus,
-  RefreshCw,
-  Search,
-} from "lucide-react";
+import { FolderOpen, Plus, RefreshCw, Search } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { actionClass, secondaryClass } from "../deployments/presentation";
+import { ProjectRow } from "./project-row";
 import { useProjectDirectory } from "./use-project-directory";
 
 export function ProjectDirectory() {
   const directory = useProjectDirectory();
   const [search, setSearch] = useState("");
   const query = search.trim().toLocaleLowerCase();
-  const filteredProjects = directory.projects.filter((project) =>
-    [project.name, project.slug, project.git_url, project.branch].some(
-      (value) => value.toLocaleLowerCase().includes(query),
-    ),
+  const matches = new Set(
+    directory.projects
+      .filter((project) =>
+        [project.name, project.slug, project.git_url, project.branch].some(
+          (value) => value.toLocaleLowerCase().includes(query),
+        ),
+      )
+      .map((project) => project.id),
   );
   const refreshing =
     directory.pending === "initial" || directory.pending === "refresh";
@@ -36,7 +34,9 @@ export function ProjectDirectory() {
   return (
     <section className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-semibold tracking-tight">Projects</h1>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-[2.125rem]">
+          Projects
+        </h1>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -77,9 +77,8 @@ export function ProjectDirectory() {
               className="min-h-11 w-full rounded-lg border border-border-strong bg-card pr-3 pl-9 text-sm placeholder:text-muted-foreground"
             />
           </div>
-          <p className="text-xs text-muted-foreground">
-            {filteredProjects.length} of {directory.projects.length} loaded
-            projects
+          <p className="text-[0.8125rem] text-muted-foreground">
+            {matches.size} of {directory.projects.length} loaded projects
             {directory.nextOffset !== null ? " · more available below" : ""}
           </p>
         </div>
@@ -106,12 +105,12 @@ export function ProjectDirectory() {
         ) : (
           <div
             aria-hidden="true"
-            className="divide-y divide-border rounded-lg border border-border bg-card"
+            className="divide-y divide-border border-y border-border"
           >
             {[0, 1, 2].map((row) => (
               <div
                 key={row}
-                className="space-y-3 p-4 motion-safe:animate-pulse"
+                className="space-y-3 py-5 motion-safe:animate-pulse"
               >
                 <div className="h-4 w-36 rounded bg-muted" />
                 <div className="h-3 w-2/3 rounded bg-muted" />
@@ -140,89 +139,35 @@ export function ProjectDirectory() {
                 settings.
               </p>
             </div>
-          ) : filteredProjects.length === 0 ? (
-            <div className="rounded-lg border border-border bg-card px-5 py-10 text-center">
-              <h2 className="text-sm font-medium">No matching projects</h2>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Try a different name, repository, or branch
-                {directory.nextOffset !== null
-                  ? ", or load more projects below"
-                  : ""}
-                .
-              </p>
-            </div>
           ) : (
-            <ul
-              aria-label="Projects"
-              aria-busy={directory.pending !== null}
-              className="divide-y divide-border rounded-lg border border-border bg-card"
-            >
-              {filteredProjects.map((project) => (
-                <li
-                  key={project.id}
-                  className="grid min-w-0 gap-3 p-4 sm:gap-4 sm:p-5 @min-[34rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,0.85fr)] @min-[34rem]:items-center"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-secondary-foreground">
-                      <FolderOpen size={18} aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <Link
-                        href={`/projects/${project.id}`}
-                        className="group inline-flex max-w-full items-center gap-1.5 rounded-sm font-semibold [overflow-wrap:anywhere] underline-offset-4 hover:underline"
-                      >
-                        {project.name}
-                        <ArrowRight
-                          size={13}
-                          aria-hidden="true"
-                          className="shrink-0 text-muted-foreground group-hover:text-foreground"
-                        />
-                      </Link>
-                      <p className="mt-1 font-mono text-xs break-all text-muted-foreground">
-                        {project.slug}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="min-w-0">
-                    <p className="mb-1 text-xs text-secondary-foreground">
-                      Repository
-                    </p>
-                    <a
-                      href={project.git_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex max-w-full items-start gap-1.5 rounded-sm text-sm underline underline-offset-4 hover:text-secondary-foreground"
-                    >
-                      <span className="min-w-0 break-all">
-                        {project.git_url}
-                      </span>
-                      <ExternalLink
-                        size={14}
-                        aria-hidden="true"
-                        className="mt-1 shrink-0"
-                      />
-                      <span className="sr-only"> (opens in a new tab)</span>
-                    </a>
-                  </div>
-                  <dl className="flex min-w-0 flex-wrap gap-x-5 gap-y-2">
-                    <div className="min-w-0 flex-1">
-                      <dt className="mb-1 text-xs text-secondary-foreground">
-                        Branch
-                      </dt>
-                      <dd className="font-mono text-sm break-all">
-                        {project.branch}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="mb-1 text-xs text-secondary-foreground">
-                        Port
-                      </dt>
-                      <dd className="font-mono text-sm">{project.app_port}</dd>
-                    </div>
-                  </dl>
-                </li>
-              ))}
-            </ul>
+            <>
+              {matches.size === 0 && (
+                <div className="rounded-lg border border-border bg-card px-5 py-10 text-center">
+                  <h2 className="text-sm font-medium">No matching projects</h2>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    Try a different name, repository, or branch
+                    {directory.nextOffset !== null
+                      ? ", or load more projects below"
+                      : ""}
+                    .
+                  </p>
+                </div>
+              )}
+              <ul
+                aria-label="Projects"
+                aria-busy={directory.pending !== null}
+                hidden={matches.size === 0}
+                className="border-t border-border"
+              >
+                {directory.projects.map((project) => (
+                  <ProjectRow
+                    key={project.id}
+                    project={project}
+                    hidden={!matches.has(project.id)}
+                  />
+                ))}
+              </ul>
+            </>
           )}
           {directory.nextOffset !== null ? (
             <div className="space-y-3">

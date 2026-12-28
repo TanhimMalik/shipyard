@@ -147,19 +147,24 @@ export function Setting({
     </div>
   );
 }
+export function RepositoryLink({ url }: { url: string }) {
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-primary underline underline-offset-4"
+    >
+      {url.replace(/^https:\/\/(github\.com\/)?|\.git$/g, "")}
+      <ExternalLink size={13} className="ml-1.5 inline" aria-hidden="true" />
+      <span className="sr-only"> (opens in a new tab)</span>
+    </a>
+  );
+}
 export function RepositorySetting({ url }: { url: string }) {
   return (
     <Setting label="Repository">
-      <a
-        href={url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="text-primary underline underline-offset-4"
-      >
-        {url.replace(/^https:\/\/(github\.com\/)?|\.git$/g, "")}
-        <ExternalLink size={13} className="ml-1.5 inline" aria-hidden="true" />
-        <span className="sr-only"> (opens in a new tab)</span>
-      </a>
+      <RepositoryLink url={url} />
     </Setting>
   );
 }

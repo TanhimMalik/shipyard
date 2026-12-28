@@ -14,6 +14,26 @@ export const stateIcons = {
   idle: { icon: CircleDashed, className: "text-muted-foreground" },
 };
 
+export function StateSentence({ state }: { state: ProjectState }) {
+  return (
+    <>
+      {state.before}
+      {state.releaseID && (
+        <>
+          {" "}
+          <Link
+            href={`/deployments/${state.releaseID}`}
+            className="rounded-sm font-mono text-[0.8125rem] underline underline-offset-4 hover:text-foreground"
+          >
+            {state.releaseID.slice(0, 8)}
+          </Link>
+        </>
+      )}
+      {state.after}
+    </>
+  );
+}
+
 export function StatusLine({
   state,
   commit,
@@ -43,19 +63,7 @@ export function StatusLine({
             {state.title}
           </p>
           <p className="mt-1 text-[0.9375rem] text-secondary-foreground">
-            {state.before}
-            {state.releaseID && (
-              <>
-                {" "}
-                <Link
-                  href={`/deployments/${state.releaseID}`}
-                  className="rounded-sm font-mono text-[0.8125rem] underline underline-offset-4 hover:text-foreground"
-                >
-                  {state.releaseID.slice(0, 8)}
-                </Link>
-              </>
-            )}
-            {state.after}
+            <StateSentence state={state} />
           </p>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { duration } from "../../lib/deployment-steps.ts";
 import type { Deployment } from "../../lib/deployments.ts";
 import { DeploymentResult, Timestamp } from "./presentation";
 
@@ -81,7 +82,10 @@ export function DeploymentTable({
                 </td>
                 <td className="py-3 text-right whitespace-nowrap tabular-nums @max-xl:order-2 @max-xl:p-0">
                   {deployment.finished_at ? (
-                    duration(deployment.created_at, deployment.finished_at)
+                    duration(
+                      Date.parse(deployment.finished_at) -
+                        Date.parse(deployment.created_at),
+                    )
                   ) : (
                     <span className="text-muted-foreground">Not finished</span>
                   )}
@@ -93,11 +97,4 @@ export function DeploymentTable({
       </table>
     </div>
   );
-}
-
-function duration(from: string, to: string) {
-  const seconds = (new Date(to).getTime() - new Date(from).getTime()) / 1000;
-  return seconds < 60
-    ? `${seconds.toFixed(1)}s`
-    : `${Math.floor(seconds / 60)}m ${Math.floor(seconds % 60)}s`;
 }

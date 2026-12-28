@@ -2,7 +2,7 @@
 
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
-import { useCallback, type ReactNode } from "react";
+import { useCallback } from "react";
 import { getProject } from "../../lib/project-client.ts";
 import {
   getProjectStatus,
@@ -14,7 +14,9 @@ import { DeploymentTable } from "../deployments/deployment-table";
 import {
   LoadError,
   Loading,
+  RepositorySetting,
   secondaryClass,
+  Setting,
 } from "../deployments/presentation";
 import { useRemoteData } from "../deployments/use-remote-data";
 import { StatusLine } from "./status-line";
@@ -146,25 +148,7 @@ function ProjectContent({ id }: { id: string }) {
             Settings
           </h2>
           <dl className="divide-y divide-border border-y border-border text-sm">
-            <Setting label="Repository">
-              <a
-                href={project.git_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary underline underline-offset-4"
-              >
-                {project.git_url.replace(
-                  /^https:\/\/(github\.com\/)?|\.git$/g,
-                  "",
-                )}
-                <ExternalLink
-                  size={13}
-                  className="ml-1.5 inline"
-                  aria-hidden="true"
-                />
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            </Setting>
+            <RepositorySetting url={project.git_url} />
             <Setting label="Branch" mono>
               {project.branch}
             </Setting>
@@ -180,26 +164,6 @@ function ProjectContent({ id }: { id: string }) {
           </dl>
         </section>
       </div>
-    </div>
-  );
-}
-function Setting({
-  label,
-  mono = false,
-  children,
-}: {
-  label: string;
-  mono?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex justify-between gap-4 py-2.5">
-      <dt className="shrink-0 text-muted-foreground">{label}</dt>
-      <dd
-        className={`min-w-0 text-right [overflow-wrap:anywhere] ${mono ? "font-mono text-[0.8125rem]" : ""}`}
-      >
-        {children}
-      </dd>
     </div>
   );
 }

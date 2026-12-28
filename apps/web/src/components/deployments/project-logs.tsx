@@ -71,8 +71,8 @@ function LogsContent({ id }: { id: string }) {
           <div className="rounded-lg border border-dashed border-border-strong bg-card px-5 py-10">
             <h2 className="text-sm font-medium">No container output yet</h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              Deploy this project to start a managed container. Build failures
-              are recorded in the deployment timeline.
+              Deploy this project to start a managed container. When a build
+              fails, its output is saved on the deployment&apos;s page.
             </p>
           </div>
         )

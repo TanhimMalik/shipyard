@@ -24,6 +24,7 @@
   --color-success-subtle: var(--success-subtle);
   --color-success-foreground: var(--success-foreground);
   --color-danger: var(--danger);
+  --color-danger-subtle: var(--danger-subtle);
   --color-warning: var(--warning);
   --color-info: var(--info);
   --color-terminal: var(--terminal);

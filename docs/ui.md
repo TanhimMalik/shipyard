@@ -12,15 +12,16 @@ minutes old.
 
 Create a project from an approved HTTPS Dockerfile repository, then choose
 **Deploy** on its page. The request queues one immutable settings snapshot and
-opens the deployment detail. The worker must be enabled to process it. The UI
-shows the saved readiness result separately from current instance observations
-and route selection.
+opens the deployment detail. The worker must be enabled to process it. The
+deployment page leads with the result: the step it failed at and why, or how long
+it has been live. If the live release's container is down, the page says so.
 
 ## Events and logs
 
-Deployment events persist in PostgreSQL with their state changes. Older records
-have a labeled snapshot instead of a fabricated timeline. The detail page loads
-events and reconnects its live stream using the last event cursor.
+Deployment events persist in PostgreSQL with their state changes. The deployment
+page uses them to time each step and to list recoveries, and reconnects its live
+stream using the last event cursor. Deployments older than event recording show
+their steps without times.
 
 Container output comes directly from Docker stdout/stderr, with Docker timestamps
 shown in local time.

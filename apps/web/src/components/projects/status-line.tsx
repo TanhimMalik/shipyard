@@ -7,7 +7,7 @@ import {
 import Link from "next/link";
 import type { ProjectState } from "../../lib/project-state.ts";
 
-const icons = {
+export const stateIcons = {
   running: { icon: CircleCheck, className: "text-success" },
   busy: { icon: LoaderCircle, className: "text-info motion-safe:animate-spin" },
   attention: { icon: TriangleAlert, className: "text-warning" },
@@ -23,7 +23,7 @@ export function StatusLine({
   commit?: string | null;
   checked?: string;
 }) {
-  const { icon: Icon, className } = icons[state.kind];
+  const { icon: Icon, className } = stateIcons[state.kind];
   return (
     <section
       aria-label="Current status"

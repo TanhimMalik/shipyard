@@ -82,12 +82,12 @@ loopback, add the exact hostname to your hosts file; see [local routing](routing
 
 1. Create a project with repository `https://github.com/traefik/whoami.git`,
    branch `master`, app port `80`, and readiness path `/health`.
-2. Choose **Deploy**. Follow the saved events through checkout, BuildKit, startup,
-   readiness, and activation. Open the application URL and note its hostname.
-   Open the deployment logs to see the application's actual startup output.
+2. Choose **Deploy**. Follow the steps through source, build, start, health
+   check, and route. Open the application URL and note its hostname. The deployment
+   page shows the application's actual startup output.
 3. Choose **Deploy** again. Refresh the same application URL while it builds.
    After activation, the hostname changes. The earlier release appears in history
-   as `SUPERSEDED`; its old instance retires after the grace period.
+   as **Replaced**; its old instance retires after the grace period.
 4. Copy the project UUID from its page URL, then deliberately set the wrong port:
 
 ```sh
@@ -126,7 +126,7 @@ docker kill --signal KILL "$SHIPYARD_DEMO_CONTAINER"
 
 The stable URL may briefly fail. The reconciler starts a fresh instance of the
 desired release, checks readiness, and updates the route. Its hostname changes
-again, with recovery events visible on the deployment. Recovery is serial and
+again, and the deployment page lists the recovery. Recovery is serial and
 can wait for an in-progress deployment; this is not whole-host fault tolerance.
 
 ## Verified locally

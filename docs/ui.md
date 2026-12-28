@@ -5,6 +5,11 @@ observations. A running count requires a recent Docker observation; it is not a
 continuous HTTP health check. Recovery and deployment attempts both count as
 operations in progress.
 
+A project's page sums up its state in one line, such as **Running**,
+**Recovering**, or **Not running**. The line reports the last container check,
+not HTTP health. It reads **Status unknown** when that check is more than ten
+minutes old.
+
 Create a project from an approved HTTPS Dockerfile repository, then choose
 **Deploy** on its page. The request queues one immutable settings snapshot and
 opens the deployment detail. The worker must be enabled to process it. The UI

@@ -1,5 +1,15 @@
-import { CircleCheck, CircleX, Clock3, LoaderCircle } from "lucide-react";
-import type { DeploymentStatus } from "../../lib/deployments.ts";
+import {
+  CircleCheck,
+  CircleX,
+  Clock3,
+  LoaderCircle,
+  type LucideIcon,
+} from "lucide-react";
+import {
+  failureSummary,
+  type Deployment,
+  type DeploymentStatus,
+} from "../../lib/deployments.ts";
 
 export const actionClass =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover disabled:cursor-wait disabled:opacity-60";
@@ -11,21 +21,64 @@ const labels: Record<DeploymentStatus, string> = {
   FETCHING_SOURCE: "Fetching source",
   BUILDING: "Building",
   STARTING: "Starting",
-  HEALTH_CHECKING: "Checking readiness",
+  HEALTH_CHECKING: "Health check",
   ACTIVATING: "Activating route",
-  RUNNING: "Activated",
-  SUPERSEDED: "Superseded",
+  RUNNING: "Live",
+  SUPERSEDED: "Replaced",
   FAILED: "Failed",
 };
+const failedSteps: Record<string, string> = {
+  FETCHING_SOURCE: "source checkout",
+  BUILDING: "build",
+  STARTING: "start",
+  HEALTH_CHECKING: "health check",
+  ACTIVATING: "routing",
+};
+const icons: Record<DeploymentStatus, LucideIcon> = {
+  QUEUED: Clock3,
+  FETCHING_SOURCE: LoaderCircle,
+  BUILDING: LoaderCircle,
+  STARTING: LoaderCircle,
+  HEALTH_CHECKING: LoaderCircle,
+  ACTIVATING: LoaderCircle,
+  RUNNING: CircleCheck,
+  SUPERSEDED: Clock3,
+  FAILED: CircleX,
+};
+export function DeploymentResult({ deployment }: { deployment: Deployment }) {
+  const { status, failure_stage: stage } = deployment;
+  const Icon = icons[status];
+  const failed = status === "FAILED";
+  const reason = failed ? failureSummary(deployment) : null;
+  const color = failed
+    ? "text-danger"
+    : status === "RUNNING"
+      ? "text-success"
+      : "text-secondary-foreground";
+  return (
+    <div className="flex items-start gap-2">
+      <Icon
+        size={16}
+        className={`mt-0.5 shrink-0 ${color}`}
+        aria-hidden="true"
+      />
+      <div className="min-w-0">
+        <p className={`font-medium ${color}`}>
+          {failed && stage && failedSteps[stage]
+            ? `Failed at ${failedSteps[stage]}`
+            : labels[status]}
+        </p>
+        {reason && (
+          <p className="mt-0.5 text-[0.8125rem] [overflow-wrap:anywhere] text-secondary-foreground">
+            {reason}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
 export function StatusBadge({ status }: { status: DeploymentStatus }) {
-  const Icon =
-    status === "FAILED"
-      ? CircleX
-      : status === "RUNNING"
-        ? CircleCheck
-        : status === "SUPERSEDED" || status === "QUEUED"
-          ? Clock3
-          : LoaderCircle;
+  const Icon = icons[status];
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap ${status === "FAILED" ? "bg-danger/10 text-danger" : status === "RUNNING" ? "bg-success-subtle text-success-foreground" : "bg-muted text-secondary-foreground"}`}

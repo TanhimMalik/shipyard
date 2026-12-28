@@ -1,7 +1,6 @@
-import { ArrowUpRight, GitBranch } from "lucide-react";
 import Link from "next/link";
 import type { Deployment } from "../../lib/deployments.ts";
-import { StatusBadge, Timestamp } from "./presentation";
+import { DeploymentResult, Timestamp } from "./presentation";
 
 export function DeploymentTable({
   deployments,
@@ -21,78 +20,84 @@ export function DeploymentTable({
         </p>
       </div>
     );
+  // On phones each row starts with the project, or with the result when every
+  // row belongs to the same project.
+  const identityOrder = projectNames ? "@max-xl:order-1" : "@max-xl:order-3";
   return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-card">
+    <div className="@container">
       <table className="w-full text-left text-sm @max-xl:block">
-        <thead className="border-b border-border bg-muted/40 text-xs text-muted-foreground @max-xl:sr-only">
+        <thead className="text-[0.8125rem] text-muted-foreground @max-xl:sr-only">
           <tr>
-            <th scope="col" className="px-4 py-3 font-medium">
-              {projectNames ? "Project / deployment" : "Deployment"}
+            <th scope="col" className="pr-3 pb-2.5 font-medium">
+              {projectNames ? "Project" : "Deployment"}
             </th>
-            <th scope="col" className="px-4 py-3 font-medium">
-              Status
+            <th scope="col" className="pr-3 pb-2.5 font-medium">
+              Result
             </th>
-            <th scope="col" className="px-4 py-3 font-medium">
-              Source
+            <th scope="col" className="pr-3 pb-2.5 font-medium">
+              Commit
             </th>
-            <th scope="col" className="px-4 py-3 font-medium">
-              Created
+            <th scope="col" className="pr-3 pb-2.5 font-medium">
+              Started
+            </th>
+            <th scope="col" className="pb-2.5 text-right font-medium">
+              Took
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-border @max-xl:block">
-          {deployments.map((deployment) => (
-            <tr
-              key={deployment.id}
-              className="hover:bg-muted/30 @max-xl:grid @max-xl:grid-cols-[minmax(0,1fr)_auto] @max-xl:items-center @max-xl:gap-x-3 @max-xl:gap-y-1.5 @max-xl:px-4 @max-xl:py-3"
-            >
-              <td className="px-4 py-3 @max-xl:flex @max-xl:flex-wrap @max-xl:items-baseline @max-xl:gap-x-2 @max-xl:p-0">
-                <Link
-                  href={`/deployments/${deployment.id}`}
-                  className="group inline-flex items-center gap-1.5 rounded-sm font-medium [overflow-wrap:anywhere] underline-offset-4 hover:underline"
+        <tbody className="divide-y divide-border border-y border-border @max-xl:block">
+          {deployments.map((deployment) => {
+            const shortID = deployment.id.slice(0, 8);
+            return (
+              <tr
+                key={deployment.id}
+                className="align-top @max-xl:grid @max-xl:grid-cols-[minmax(0,1fr)_auto] @max-xl:gap-x-3 @max-xl:gap-y-1 @max-xl:py-3"
+              >
+                <td
+                  className={`py-3 pr-3 @max-xl:p-0 ${identityOrder} ${projectNames ? "" : "@max-xl:pl-6"}`}
                 >
-                  {projectNames?.[deployment.project_id] ??
-                    deployment.id.slice(0, 8)}
-                  <ArrowUpRight
-                    size={13}
-                    className="shrink-0 text-muted-foreground group-hover:text-foreground"
-                    aria-hidden="true"
-                  />
-                </Link>
-                {projectNames && (
-                  <p className="mt-1 font-mono text-xs text-muted-foreground @max-xl:mt-0">
-                    {deployment.id.slice(0, 8)}
-                  </p>
-                )}
-              </td>
-              <td className="px-4 py-3 @max-xl:p-0 @max-xl:text-right">
-                <StatusBadge status={deployment.status} />
-              </td>
-              <td className="max-w-64 px-4 py-3 @max-xl:flex @max-xl:items-center @max-xl:gap-2 @max-xl:p-0">
-                <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
-                  <GitBranch
-                    size={13}
-                    className="shrink-0"
-                    aria-hidden="true"
-                  />
-                  <span
-                    className="truncate font-mono text-xs"
-                    title={deployment.branch}
+                  <Link
+                    href={`/deployments/${deployment.id}`}
+                    className={`rounded-sm font-medium [overflow-wrap:anywhere] underline underline-offset-4 hover:text-secondary-foreground ${projectNames ? "" : "font-mono text-[0.8125rem]"}`}
                   >
-                    {deployment.branch}
-                  </span>
-                </div>
-                <p className="mt-1 shrink-0 font-mono text-xs @max-xl:mt-0">
-                  {deployment.commit_sha?.slice(0, 8) ?? "Commit not fetched"}
-                </p>
-              </td>
-              <td className="px-4 py-3 text-xs whitespace-nowrap text-muted-foreground @max-xl:p-0 @max-xl:text-right">
-                <Timestamp value={deployment.created_at} />
-              </td>
-            </tr>
-          ))}
+                    {projectNames?.[deployment.project_id] ?? shortID}
+                  </Link>
+                  {projectNames && (
+                    <span className="mt-1 block font-mono text-[0.8125rem] text-muted-foreground @max-xl:ml-2 @max-xl:inline">
+                      {shortID}
+                    </span>
+                  )}
+                </td>
+                <td className="py-3 pr-3 @max-xl:order-2 @max-xl:p-0">
+                  <DeploymentResult deployment={deployment} />
+                </td>
+                <td className="py-3 pr-3 font-mono text-[0.8125rem] text-secondary-foreground @max-xl:hidden">
+                  {deployment.commit_sha?.slice(0, 8) ?? "Not fetched"}
+                </td>
+                <td
+                  className={`py-3 pr-3 whitespace-nowrap text-secondary-foreground @max-xl:p-0 @max-xl:text-right @max-xl:text-[0.8125rem] ${identityOrder}`}
+                >
+                  <Timestamp value={deployment.created_at} />
+                </td>
+                <td className="py-3 text-right whitespace-nowrap tabular-nums @max-xl:order-2 @max-xl:p-0">
+                  {deployment.finished_at ? (
+                    duration(deployment.created_at, deployment.finished_at)
+                  ) : (
+                    <span className="text-muted-foreground">Not finished</span>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
   );
+}
+
+function duration(from: string, to: string) {
+  const seconds = (new Date(to).getTime() - new Date(from).getTime()) / 1000;
+  return seconds < 60
+    ? `${seconds.toFixed(1)}s`
+    : `${Math.floor(seconds / 60)}m ${Math.floor(seconds % 60)}s`;
 }

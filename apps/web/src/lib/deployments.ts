@@ -376,6 +376,17 @@ export function isLogEntry(value: unknown): value is LogEntry {
     value.message.length <= 65536
   );
 }
+export function failureSummary(deployment: Deployment) {
+  if (
+    deployment.readiness_status_code === null ||
+    deployment.failure_reason !==
+      "Application did not become ready before the readiness deadline."
+  )
+    return deployment.failure_reason;
+  return deployment.readiness_status_code === 0
+    ? `Last check: no answer on port ${deployment.app_port}.`
+    : `Last check: ${deployment.health_path} returned ${deployment.readiness_status_code}.`;
+}
 export function isUnfinished(status: DeploymentStatus) {
   return status !== "RUNNING" && status !== "SUPERSEDED" && status !== "FAILED";
 }

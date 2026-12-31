@@ -93,7 +93,7 @@ function HistoryContent({ id }: { id: string }) {
         <button
           type="button"
           className={secondaryClass}
-          disabled={pending}
+          aria-disabled={pending}
           onClick={() => void more()}
         >
           {pending ? "Loading…" : "Load older deployments"}

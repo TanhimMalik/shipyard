@@ -41,7 +41,7 @@ export function ProjectDirectory() {
           <button
             type="button"
             onClick={directory.refresh}
-            disabled={refreshing}
+            aria-disabled={refreshing}
             className={secondaryClass}
           >
             <RefreshCw size={16} aria-hidden="true" />
@@ -96,7 +96,7 @@ export function ProjectDirectory() {
             <button
               type="button"
               onClick={directory.refresh}
-              disabled={refreshing}
+              aria-disabled={refreshing}
               className={secondaryClass}
             >
               {refreshing ? "Trying again…" : "Retry"}
@@ -179,7 +179,7 @@ export function ProjectDirectory() {
               <button
                 type="button"
                 onClick={directory.loadMore}
-                disabled={directory.pending !== null}
+                aria-disabled={directory.pending !== null}
                 className={secondaryClass}
               >
                 {loadingMore ? "Loading more…" : "Load more"}

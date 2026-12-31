@@ -44,7 +44,8 @@ export function DeployButton({
     <div className="space-y-2">
       <button
         type="button"
-        disabled={disabled || pending}
+        disabled={disabled}
+        aria-disabled={pending}
         onClick={() => void deploy()}
         className={actionClass}
       >

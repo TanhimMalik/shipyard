@@ -7,8 +7,6 @@ import {
   type DeploymentEvent,
 } from "../../lib/deployments.ts";
 
-const stopped = "Updates to these steps have stopped.";
-
 export function useDeploymentEvents(deploymentID: string, online: boolean) {
   const [events, setEvents] = useState<DeploymentEvent[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -21,6 +19,7 @@ export function useDeploymentEvents(deploymentID: string, online: boolean) {
     if (!online) return;
     const controller = new AbortController();
     let source: EventSource | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     let saved: DeploymentEvent[] = [];
     let after = "0";
     const append = (incoming: DeploymentEvent[]) => {
@@ -33,10 +32,13 @@ export function useDeploymentEvents(deploymentID: string, online: boolean) {
       }
       setEvents(saved);
     };
-    const stop = () => {
+    const retry = (message: string) => {
       source?.close();
-      if (!controller.signal.aborted) setError(stopped);
+      if (controller.signal.aborted) return;
+      setError(message);
+      timer = setTimeout(() => setRevision((n) => n + 1), 5000);
     };
+    const stop = () => retry("Updates to these steps have stopped.");
     async function start() {
       try {
         for (let batch = 0; batch < 10; batch++) {
@@ -46,8 +48,7 @@ export function useDeploymentEvents(deploymentID: string, online: boolean) {
           if (!page.next_after || page.events.length === 0) break;
         }
       } catch {
-        if (!controller.signal.aborted)
-          setError("Could not load the step times.");
+        retry("Could not load the step times.");
         return;
       }
       setError(null);
@@ -72,6 +73,7 @@ export function useDeploymentEvents(deploymentID: string, online: boolean) {
     void start();
     return () => {
       controller.abort();
+      clearTimeout(timer);
       source?.close();
     };
   }, [deploymentID, online, revision]);

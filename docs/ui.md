@@ -26,10 +26,10 @@ their steps without times.
 Container output comes directly from Docker stdout/stderr, with Docker timestamps
 shown in local time.
 Each stream pins a persisted instance and full container ID. Streams last up to
-30 seconds and have output limits; the viewer keeps bounded recent output and
-supports pause, filtering, and reconnect. Removing a container also removes its
-Docker logs. Durable deployment events remain available afterward. Logs are
-unavailable when the deployment engine is disabled.
+30 seconds and have output limits; the viewer keeps bounded recent output,
+supports pause and filtering, and reconnects by itself after an outage. Removing
+a container also removes its Docker logs. Durable deployment events remain
+available afterward. Logs are unavailable when the deployment engine is disabled.
 
 When a build or container fails, the worker saves the end of its output in
 PostgreSQL before cleanup: up to 64 KiB, and at most the last 200 lines for a

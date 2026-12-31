@@ -1,7 +1,7 @@
 "use client";
 
 import { Pause, Play, RotateCw } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   isLogEntry,
   outputLines,
@@ -31,6 +31,7 @@ function LogPanelContent({ deploymentID, instanceID }: LogPanelProps) {
   const [status, setStatus] = useState("Connecting…");
   const [filter, setFilter] = useState("all");
   const [follow, setFollow] = useState(true);
+  const connected = useRef(false);
   useEffect(() => {
     if (paused) return;
     const query = new URLSearchParams({ tail: "200", follow: "true" });
@@ -40,15 +41,26 @@ function LogPanelContent({ deploymentID, instanceID }: LogPanelProps) {
     );
     let finished = false,
       activeSession = false,
-      failures = 0,
       session = 0,
       sequence = 0;
     let buffered: Line[] = [];
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const stop = (message: string) => {
       finished = true;
       source.close();
       setStatus(message);
       setStopped(true);
+    };
+    const lost = () => {
+      // A stream that never opened may be for a removed container.
+      if (!connected.current) {
+        stop("Container logs are unavailable. Check the engine and reconnect.");
+        return;
+      }
+      finished = true;
+      source.close();
+      setStatus("Connection lost. Trying to reconnect…");
+      timer = setTimeout(() => setRevision((n) => n + 1), 5000);
     };
     source.addEventListener("log-session", (event) => {
       try {
@@ -68,7 +80,7 @@ function LogPanelContent({ deploymentID, instanceID }: LogPanelProps) {
         sequence = 0;
         setLines([]);
         activeSession = true;
-        failures = 0;
+        connected.current = true;
         setStatus("Following container output");
       } catch {
         stop("Could not read this log stream. Reconnect to try again.");
@@ -95,9 +107,7 @@ function LogPanelContent({ deploymentID, instanceID }: LogPanelProps) {
         stop("Could not read this log stream. Reconnect to try again.");
       }
     });
-    source.addEventListener("log-error", () =>
-      stop("Container logs are unavailable. Check the instance and reconnect."),
-    );
+    source.addEventListener("log-error", lost);
     source.addEventListener("done", (event) => {
       try {
         const data = JSON.parse((event as MessageEvent).data) as {
@@ -119,17 +129,12 @@ function LogPanelContent({ deploymentID, instanceID }: LogPanelProps) {
     });
     source.onerror = () => {
       if (finished) return;
-      if (source.readyState === EventSource.CLOSED) {
-        stop("Container logs are unavailable. Check the engine and reconnect.");
-        return;
-      }
-      failures++;
-      if (failures >= 3)
-        stop("Could not connect to container logs. Reconnect to try again.");
+      if (source.readyState === EventSource.CLOSED) lost();
       else setStatus("Reconnecting to container output…");
     };
     return () => {
       finished = true;
+      clearTimeout(timer);
       source.close();
     };
   }, [deploymentID, instanceID, paused, revision]);

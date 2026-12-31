@@ -46,7 +46,9 @@ function DeploymentDetailContent({ id }: { id: string }) {
   const { data, error, refresh } = useRemoteData(load, 3000);
   const heading = (error || !data) && (
     <div className="space-y-5">
-      <h1 className="text-3xl font-semibold tracking-tight">Deployment</h1>
+      <h1 className="text-3xl font-semibold tracking-tight sm:text-[2.125rem]">
+        Deployment
+      </h1>
       {error ? (
         <LoadError error={error} retry={refresh} />
       ) : (

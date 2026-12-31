@@ -42,7 +42,9 @@ function ProjectContent({ id }: { id: string }) {
   if (!state.data)
     return (
       <div className="space-y-5">
-        <h1 className="text-3xl font-semibold tracking-tight">Project</h1>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-[2.125rem]">
+          Project
+        </h1>
         {state.error ? (
           <LoadError error={state.error} retry={state.refresh} />
         ) : (

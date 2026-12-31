@@ -27,7 +27,7 @@ export function SidebarContent({
           href="/"
           onClick={onNavigate}
           aria-label="Shipyard overview"
-          className="flex items-center gap-2.5 rounded-sm text-lg font-semibold tracking-tight"
+          className="flex min-h-11 items-center gap-2.5 rounded-sm text-lg font-semibold tracking-tight"
         >
           <BrandMark className="size-9" />
           <span>Shipyard</span>

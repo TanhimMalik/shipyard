@@ -22,7 +22,7 @@ export function ApiHealth() {
   return (
     <p
       role="status"
-      className="flex items-center gap-2 text-xs whitespace-nowrap text-muted-foreground"
+      className="flex items-center gap-2 text-[0.8125rem] whitespace-nowrap text-muted-foreground"
     >
       <span aria-hidden="true" className={`size-2 rounded-full ${dot}`} />
       <span className={error ? "font-medium text-danger" : "max-sm:sr-only"}>

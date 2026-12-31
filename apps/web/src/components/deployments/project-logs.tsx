@@ -26,7 +26,7 @@ function LogsContent({ id }: { id: string }) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-[2.125rem]">
             Container logs
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -37,7 +37,7 @@ function LogsContent({ id }: { id: string }) {
           <div className="space-y-1">
             <label
               htmlFor="log-instance"
-              className="block text-xs text-muted-foreground"
+              className="block text-[0.8125rem] text-muted-foreground"
             >
               Instance
             </label>
@@ -45,7 +45,7 @@ function LogsContent({ id }: { id: string }) {
               id="log-instance"
               value={instance?.id ?? ""}
               onChange={(event) => setSelected(event.target.value)}
-              className="min-h-10 max-w-full rounded-lg border border-border-strong bg-card px-3 text-xs"
+              className="min-h-11 max-w-full rounded-lg border border-border-strong bg-card px-3 text-sm font-medium"
             >
               {status.instances.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -77,7 +77,7 @@ function LogsContent({ id }: { id: string }) {
           </div>
         )
       )}
-      <p className="text-xs leading-5 text-muted-foreground">
+      <p className="text-[0.8125rem] leading-5 text-muted-foreground">
         Removed containers no longer have Docker logs. Deployment events remain
         available in history.
       </p>

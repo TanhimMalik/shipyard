@@ -15,9 +15,7 @@ export function DeploymentTable({
       <div className="rounded-lg border border-border bg-card px-5 py-10 text-center">
         <h3 className="text-sm font-medium">No deployments yet</h3>
         <p className="mt-2 text-sm text-muted-foreground">
-          {projectNames
-            ? "Deploy a project to start seeing activity here."
-            : "Deploy this project to start its history."}
+          Deploy this project to start its history.
         </p>
       </div>
     );

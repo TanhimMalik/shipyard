@@ -7,7 +7,7 @@ import {
   type Recovery,
   type RuntimeInstance,
 } from "./deployments.ts";
-import { elapsed, projectState } from "./project-state.ts";
+import { elapsed, overallState, projectState } from "./project-state.ts";
 
 const now = Date.parse("2026-12-27T18:00:00Z");
 const ago = (seconds: number) => new Date(now - seconds * 1000).toISOString();
@@ -264,4 +264,67 @@ test("failure summary is specific only about a missed readiness deadline", () =>
     ],
   ] as const)
     assert.equal(failureSummary(deployment(change)), expected);
+});
+
+test("overall state leads with the worst project and names it when alone", () => {
+  const failed = deployment({ status: "FAILED" });
+  const item = (
+    name: string,
+    status: ProjectStatus,
+    deployments = [deployment()],
+  ) => ({
+    name,
+    summary: {
+      state: projectState(status, deployments, now),
+      latest: deployments[0],
+    },
+  });
+  const none = project({}, { active: null, instances: [] });
+  const live = item("Live", project());
+  const down = item("Down", project(stopped));
+  const failing = item("Failing", project(), [failed, deployment()]);
+  const recovering = item(
+    "Recovering",
+    project(stopped, { recovery: recovery({}) }),
+  );
+  const queued = item("Queued", none, [deployment({ status: "QUEUED" })]);
+  const empty = item("Empty", none, []);
+  const unread = { name: "Unread", summary: null };
+  const half = "1 of 2 projects is running normally.";
+  for (const [projects, ...expected] of [
+    [
+      [],
+      "idle",
+      "No projects yet",
+      "Add a Git repository with a Dockerfile to deploy your first app.",
+    ],
+    [[live], "running", "Everything is running", "1 project is live."],
+    [[live, live], "running", "Everything is running", "2 projects are live."],
+    [[live, down], "attention", "Down needs attention", half],
+    [[live, failing], "attention", "Failing needs attention", half],
+    [[live, unread], "attention", "Unread needs attention", half],
+    [
+      [down, failing, recovering, empty],
+      "attention",
+      "2 projects need attention",
+      "",
+    ],
+    [
+      [live, live, recovering, empty],
+      "busy",
+      "Recovering is recovering",
+      "2 of 4 projects are running normally.",
+    ],
+    [[queued], "busy", "Queued is deploying", ""],
+    [
+      [queued, recovering],
+      "busy",
+      "2 projects are deploying or recovering",
+      "",
+    ],
+    [[live, empty], "idle", "Empty is not deployed yet", half],
+  ] as const) {
+    const { kind, title, before } = overallState([...projects]);
+    assert.deepEqual([kind, title, before], expected);
+  }
 });

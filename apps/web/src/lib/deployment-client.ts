@@ -12,6 +12,7 @@ import {
   type Overview,
   type ProjectStatus,
 } from "./deployments.ts";
+import { projectState, type ProjectSummary } from "./project-state.ts";
 
 export class DeploymentRequestError extends Error {
   status: number;
@@ -112,6 +113,19 @@ export function getProjectStatus(
     isProjectStatus,
     signal,
   );
+}
+export async function getProjectSummary(
+  id: string,
+  signal?: AbortSignal,
+): Promise<ProjectSummary> {
+  const [status, history] = await Promise.all([
+    getProjectStatus(id, signal),
+    listDeployments(id, 0, signal),
+  ]);
+  return {
+    state: projectState(status, history.deployments, Date.now()),
+    latest: history.deployments[0],
+  };
 }
 export function getDeployment(
   id: string,

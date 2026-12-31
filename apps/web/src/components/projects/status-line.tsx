@@ -58,16 +58,18 @@ export function StatusLine({
         <div className="min-w-0">
           <p
             role="status"
-            className="text-[1.625rem] leading-9 font-semibold tracking-tight"
+            className="text-[1.625rem] leading-9 font-semibold tracking-tight [overflow-wrap:anywhere]"
           >
             {state.title}
           </p>
-          <p className="mt-1 text-[0.9375rem] text-secondary-foreground">
-            <StateSentence state={state} />
-          </p>
+          {state.before && (
+            <p className="mt-1 text-[0.9375rem] text-secondary-foreground">
+              <StateSentence state={state} />
+            </p>
+          )}
         </div>
       </div>
-      {state.kind === "running" && (
+      {state.kind === "running" && (commit || checked) && (
         <dl className="flex flex-wrap gap-x-10 gap-y-3 text-sm">
           {commit && (
             <div>

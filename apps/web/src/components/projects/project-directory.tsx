@@ -4,7 +4,7 @@ import { FolderOpen, Plus, RefreshCw, Search } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { actionClass, secondaryClass } from "../deployments/presentation";
-import { ProjectRow } from "./project-row";
+import { LiveProjectRow } from "./project-row";
 import { useProjectDirectory } from "./use-project-directory";
 
 export function ProjectDirectory() {
@@ -160,7 +160,7 @@ export function ProjectDirectory() {
                 className="border-t border-border"
               >
                 {directory.projects.map((project) => (
-                  <ProjectRow
+                  <LiveProjectRow
                     key={project.id}
                     project={project}
                     hidden={!matches.has(project.id)}

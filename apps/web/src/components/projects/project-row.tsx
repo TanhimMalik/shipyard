@@ -3,18 +3,15 @@
 import { CircleDashed, CircleX } from "lucide-react";
 import Link from "next/link";
 import { useCallback } from "react";
-import {
-  getProjectStatus,
-  listDeployments,
-} from "../../lib/deployment-client.ts";
+import { getProjectSummary } from "../../lib/deployment-client.ts";
 import { failureSummary } from "../../lib/deployments.ts";
-import { projectState } from "../../lib/project-state.ts";
+import type { ProjectSummary } from "../../lib/project-state.ts";
 import type { Project } from "../../lib/projects.ts";
 import { deploymentLabel, RepositoryLink } from "../deployments/presentation";
 import { useRemoteData } from "../deployments/use-remote-data";
 import { stateIcons, StateSentence } from "./status-line";
 
-export function ProjectRow({
+export function LiveProjectRow({
   project,
   hidden,
 }: {
@@ -23,22 +20,33 @@ export function ProjectRow({
 }) {
   // Depends on the project object so refreshing the list also refreshes the row.
   const load = useCallback(
-    async (signal: AbortSignal) => {
-      const [status, history] = await Promise.all([
-        getProjectStatus(project.id, signal),
-        listDeployments(project.id, 0, signal),
-      ]);
-      return {
-        state: projectState(status, history.deployments, Date.now()),
-        latest: history.deployments[0],
-      };
-    },
+    (signal: AbortSignal) => getProjectSummary(project.id, signal),
     [project],
   );
   const { data, error } = useRemoteData(load, 10_000);
-  const state = error ? null : data?.state;
-  const failed =
-    !error && data?.latest?.status === "FAILED" ? data.latest : null;
+  return (
+    <ProjectRow
+      project={project}
+      summary={error ? null : data}
+      loading={!data && !error}
+      hidden={hidden}
+    />
+  );
+}
+
+export function ProjectRow({
+  project,
+  summary,
+  loading = false,
+  hidden = false,
+}: {
+  project: Project;
+  summary: ProjectSummary | null;
+  loading?: boolean;
+  hidden?: boolean;
+}) {
+  const state = summary?.state;
+  const failed = summary?.latest?.status === "FAILED" ? summary.latest : null;
   const { icon: Icon, className } = state
     ? stateIcons[state.kind]
     : { icon: CircleDashed, className: "text-muted-foreground" };
@@ -47,10 +55,10 @@ export function ProjectRow({
       hidden={hidden}
       className="border-b border-border py-5 @min-[40rem]:flex @min-[40rem]:justify-between @min-[40rem]:gap-10"
     >
-      <div className="flex min-w-0 gap-3">
+      <div className="flex min-w-0 gap-3.5">
         <Icon
           size={20}
-          className={`mt-0.5 shrink-0 ${className}`}
+          className={`mx-[3px] mt-0.5 shrink-0 ${className}`}
           aria-hidden="true"
         />
         <div className="min-w-0">
@@ -70,10 +78,10 @@ export function ProjectRow({
                   <StateSentence state={state} />
                 )}
               </>
-            ) : error ? (
-              "Status unavailable. Still trying to read it."
-            ) : (
+            ) : loading ? (
               "Checking status…"
+            ) : (
+              "Status unavailable. Still trying to read it."
             )}
           </p>
           {failed && (
@@ -96,7 +104,7 @@ export function ProjectRow({
           )}
         </div>
       </div>
-      <div className="mt-3 pl-8 text-sm [overflow-wrap:anywhere] @min-[40rem]:mt-0 @min-[40rem]:w-60 @min-[40rem]:shrink-0 @min-[40rem]:pl-0">
+      <div className="mt-3 pl-10 text-sm [overflow-wrap:anywhere] @min-[40rem]:mt-0 @min-[40rem]:w-60 @min-[40rem]:shrink-0 @min-[40rem]:pl-0">
         <RepositoryLink url={project.git_url} />
         <p className="mt-1 text-[0.8125rem] text-muted-foreground">
           Branch <span className="font-mono">{project.branch}</span>

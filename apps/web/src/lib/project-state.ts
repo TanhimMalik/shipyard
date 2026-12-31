@@ -14,6 +14,10 @@ export type ProjectState = {
   releaseID: string | null;
   after: string;
 };
+export type ProjectSummary = {
+  state: ProjectState;
+  latest: Deployment | undefined;
+};
 
 // Builds pause container checks, so only a much older check is out of date.
 const staleAfter = 10 * 60 * 1000;
@@ -142,4 +146,68 @@ export function projectState(
       ? ` has been live for ${elapsed(liveSince, now)}.`
       : " is live.",
   };
+}
+
+export function isHealthy(summary: ProjectSummary | null) {
+  return (
+    summary?.state.kind === "running" && summary.latest?.status !== "FAILED"
+  );
+}
+
+export function overallState(
+  projects: { name: string; summary: ProjectSummary | null }[],
+): ProjectState {
+  const others = projects.filter(({ summary }) => !isHealthy(summary));
+  const healthy = projects.length - others.length;
+  const result = (
+    kind: ProjectState["kind"],
+    title: string,
+    before: string,
+  ) => ({
+    kind,
+    title,
+    before,
+    releaseID: null,
+    after: "",
+  });
+  if (projects.length === 0)
+    return result(
+      "idle",
+      "No projects yet",
+      "Add a Git repository with a Dockerfile to deploy your first app.",
+    );
+  if (others.length === 0)
+    return result(
+      "running",
+      "Everything is running",
+      healthy === 1 ? "1 project is live." : `${healthy} projects are live.`,
+    );
+
+  const kindOf = (summary: ProjectSummary | null) =>
+    !summary || summary.latest?.status === "FAILED"
+      ? "attention"
+      : summary.state.kind;
+  const kind =
+    (["attention", "busy"] as const).find((item) =>
+      others.some(({ summary }) => kindOf(summary) === item),
+    ) ?? "idle";
+  const matching = others.filter(({ summary }) => kindOf(summary) === kind);
+  const [first] = matching;
+  const [one, many] = {
+    attention: ["needs attention", "need attention"],
+    busy: [
+      `is ${first?.summary?.state.title.toLowerCase()}`,
+      "are deploying or recovering",
+    ],
+    idle: ["is not deployed yet", "are not deployed yet"],
+  }[kind];
+  return result(
+    kind,
+    matching.length === 1
+      ? `${first?.name} ${one}`
+      : `${matching.length} projects ${many}`,
+    healthy
+      ? `${healthy} of ${projects.length} projects ${healthy === 1 ? "is" : "are"} running normally.`
+      : "",
+  );
 }

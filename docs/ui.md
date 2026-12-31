@@ -1,9 +1,8 @@
 # Local UI
 
-The overview shows project counts, recent deployments, and recorded runtime
-observations. A running count requires a recent Docker observation; it is not a
-continuous HTTP health check. Recovery and deployment attempts both count as
-operations in progress.
+The overview opens with one line for all projects, such as **Everything is
+running**, then lists each project that is not running normally and why. Recent
+deployments follow.
 
 The project list and each project's page sum up its state in one line, such as
 **Running**, **Recovering**, or **Not running**. The line reports the last

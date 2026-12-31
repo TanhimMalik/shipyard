@@ -145,7 +145,7 @@ change. All deployments below were triggered from the web UI.
 
 These samples describe this run, not a zero-downtime guarantee.
 
-![Deployment and recovery events with real container output](images/deployment-recovered.jpg)
+![A replaced deployment with its step times and one recovery](images/deployment-recovered.jpg)
 
 ![A replacement rejected after failing readiness](images/failed-replacement.jpg)
 
